@@ -282,21 +282,29 @@ final class ReportModel
     /**
      * Memperbarui status laporan + log riwayat dalam satu transaction.
      *
-     * @param int         $idLaporan   ID laporan.
-     * @param string      $statusBaru  Salah satu STATUS_LAPORAN_LIST.
-     * @param int         $idUser      User yang melakukan perubahan.
-     * @param string|null $catatan     Catatan perubahan status.
-     * @param int|null    $idPetugas   Tetapkan/ganti petugas (opsional).
+     * @param int         $idLaporan      ID laporan.
+     * @param string      $statusBaru     Salah satu STATUS_LAPORAN_LIST.
+     * @param int         $idUser         User yang melakukan perubahan.
+     * @param string|null $catatan        Catatan perubahan status.
+     * @param int|null    $idPetugas      Tetapkan/ganti petugas (opsional).
+     * @param string|null $expectedStatus Bila diisi, status saat ini wajib sama
+     *                                    dengan nilai ini di dalam transaksi
+     *                                    (menolak transisi yang sudah basi).
      */
     public function updateStatus(
         int $idLaporan,
         string $statusBaru,
         int $idUser,
         ?string $catatan = null,
-        ?int $idPetugas = null
+        ?int $idPetugas = null,
+        ?string $expectedStatus = null
     ): bool {
         if (!in_array($statusBaru, STATUS_LAPORAN_LIST, true)) {
             throw new InvalidArgumentException('Status laporan tidak valid.');
+        }
+
+        if ($expectedStatus !== null && !in_array($expectedStatus, STATUS_LAPORAN_LIST, true)) {
+            throw new InvalidArgumentException('Status yang diharapkan tidak valid.');
         }
 
         if ($idUser <= 0) {
@@ -315,12 +323,16 @@ final class ReportModel
         $this->pdo->beginTransaction();
 
         try {
-            $lock = $this->pdo->prepare(
-                'SELECT status_laporan, id_petugas
-                 FROM reports
-                 WHERE id_laporan = :id
-                 FOR UPDATE'
-            );
+            // FOR UPDATE hanya di MySQL (row lock); sqlite (harness uji) tidak
+            // mendukung sintaks tersebut dan tidak membutuhkan row lock.
+            $lockSql = 'SELECT status_laporan, id_petugas
+                        FROM reports
+                        WHERE id_laporan = :id';
+            if ($this->pdo->getAttribute(PDO::ATTR_DRIVER_NAME) === 'mysql') {
+                $lockSql .= ' FOR UPDATE';
+            }
+
+            $lock = $this->pdo->prepare($lockSql);
             $lock->execute([':id' => $idLaporan]);
 
             $current = $lock->fetch();
@@ -330,6 +342,14 @@ final class ReportModel
             }
 
             $statusSebelumnya = (string) $current['status_laporan'];
+
+            // Jaminan transisi (mis. hanya Menunggu yang boleh diverifikasi)
+            // diperiksa di dalam transaksi setelah baris terkunci.
+            if ($expectedStatus !== null && $statusSebelumnya !== $expectedStatus) {
+                throw new RuntimeException(
+                    'Status laporan sudah berubah. Muat ulang halaman lalu coba lagi.'
+                );
+            }
 
             $petugasBaru = $idPetugas;
             if ($petugasBaru === null && $current['id_petugas'] !== null) {
