@@ -3,8 +3,18 @@ declare(strict_types=1);
 
 require_once __DIR__ . '/../../app/core/Auth.php';
 require_once __DIR__ . '/../../app/models/ReportModel.php';
+require_once __DIR__ . '/../../app/controllers/PetugasController.php';
 
 $currentUser = Auth::guard(['Petugas']);
+
+// Tangani POST sebelum validasi GET apa pun. Form verifikasi mem-post ke
+// detail-laporan.php tanpa query string, sehingga $_GET['id'] kosong saat
+// submit — validasi GET di bawah akan salah menolak permintaan yang sah.
+// Pola sama dengan pages/admin/detail-laporan.php; handle() selalu
+// berakhir dengan redirect (exit).
+if (($_SERVER['REQUEST_METHOD'] ?? 'GET') === 'POST') {
+    (new PetugasController())->handle();
+}
 
 $rawId = $_GET['id'] ?? '';
 $idLaporan = filter_var($rawId, FILTER_VALIDATE_INT, ['options' => ['min_range' => 1]]);
