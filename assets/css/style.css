@@ -855,28 +855,42 @@ summary.acc-header-nested:hover {
    (Admin data-barang memakai .filter-grid; halaman lain memakai
    form.filters langsung, bukan anak .filters).
    ------------------------------------------------------------------ */
-/* Baris filter Data Barang Petugas: chip kategori (kiri) + chip status
-   (kanan) dalam satu baris. Wrap bila tidak muat tanpa scroll horizontal;
-   status tetap rata kanan. */
+/* Filter Data Barang Petugas: grid dua kolom — kategori (kiri, boleh
+   membungkus) dan status (kanan atas, satu baris). Status selalu di kolom
+   kanan baris pertama berapa pun jumlah baris kategori. */
 body[data-page="data-barang"] .filters > form { width: 100%; }
 body[data-page="data-barang"] .filters > form > .filter-row {
-  display: flex;
-  align-items: center;
-  flex-wrap: wrap;
-  gap: var(--space-sm);
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: start;
+  column-gap: var(--space-md);
   margin-top: 11px;
+}
+body[data-page="data-barang"] .filters > form > .filter-row > .chips {
+  flex-wrap: wrap;
+  align-items: center;
 }
 body[data-page="data-barang"] .filters > form > .filter-row > .filter-status {
   display: flex;
-  align-items: center;
-  margin-left: auto;
+  flex-wrap: nowrap;
+  align-items: flex-start;
+  align-self: stretch;
+  padding-left: var(--space-md);
+  border-left: 1px solid var(--border);
 }
 
-/* Mobile: status turun ke baris sendiri, rata kiri. */
+/* Mobile: satu kolom, status di atas kategori, tanpa garis pemisah. */
 @media (max-width: 767px) {
+  body[data-page="data-barang"] .filters > form > .filter-row {
+    grid-template-columns: minmax(0, 1fr);
+    row-gap: var(--space-sm);
+  }
   body[data-page="data-barang"] .filters > form > .filter-row > .filter-status {
-    flex-basis: 100%;
-    margin-left: 0;
+    order: -1;
+    flex-wrap: wrap;
+    align-self: auto;
+    padding-left: 0;
+    border-left: 0;
   }
 }
 
