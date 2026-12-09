@@ -858,5 +858,16 @@ summary.acc-header-nested:hover {
 body[data-page="data-barang"] .filters > form .chips { margin-top: 11px; }
 
 /* Filter status (Semua/Aktif/Nonaktif) pada daftar Data Barang Petugas —
-   baris chip status di bawah chip kategori dengan irama jarak yang sama. */
-body[data-page="data-barang"] .filters > form .filter-status { display: flex; align-items: center; gap: 8px; margin-top: 11px; }
+   baris chip status di bawah chip kategori dengan irama jarak yang sama.
+   Label memakai token t-label-sm (12/16/600) agar selaras dengan teks chip,
+   ditarik 6px (lebih rapat dari jarak antar-chip 8px) agar kelompok terbaca
+   sebagai satu kesatuan; muted menjaga hierarki (label di bawah chip aktif). */
+body[data-page="data-barang"] .filters > form .filter-status { display: flex; align-items: center; gap: 6px; margin-top: 11px; }
+body[data-page="data-barang"] .filters > form .filter-status > .t-label-sm { flex: none; white-space: nowrap; }
+
+/* Edit Barang Petugas: baris aksi memakai kelas ganda .form-actions.split —
+   .split (grid, kolom 1fr+340px) menimpa display:flex sehingga grup
+   Batal+Simpan terkunci di kolom kanan dan tidak rata ke batas dalam kartu.
+   Kembalikan flex + space-between khusus di halaman ini (satu-satunya
+   pemakai .form-actions.split; tamb-barang tidak memakainya). */
+body[data-page="form-barang"] .form-actions.split { display: flex; }
