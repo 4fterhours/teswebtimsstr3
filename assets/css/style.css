@@ -843,3 +843,20 @@ summary.acc-header-nested:hover {
 
 .min-w-960 { min-width: 960px; }
 
+
+/* ------------------------------------------------------------------
+   Data Barang Petugas — jarak area filter (scoped per halaman):
+   - search bar  ↔ chip kategori : 11px (sebelumnya 0 — form polos di
+     dalam .filters memutus rantai flex, sehingga blok menempel).
+   - antar-chip & saat wrap      : tetap 8px (rule .chips, tak diubah).
+   - chip      → kartu/tabel     : tetap 24px (rule .stack, tak diubah).
+   - judul & deskripsi           : tak disentuh (.page-head).
+   Selector unik: form anak langsung .filters hanya ada di halaman ini
+   (Admin data-barang memakai .filter-grid; halaman lain memakai
+   form.filters langsung, bukan anak .filters).
+   ------------------------------------------------------------------ */
+body[data-page="data-barang"] .filters > form .chips { margin-top: 11px; }
+
+/* Filter status (Semua/Aktif/Nonaktif) pada daftar Data Barang Petugas —
+   baris chip status di bawah chip kategori dengan irama jarak yang sama. */
+body[data-page="data-barang"] .filters > form .filter-status { display: flex; align-items: center; gap: 8px; margin-top: 11px; }

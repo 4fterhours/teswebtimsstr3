@@ -47,15 +47,16 @@
     <?php endif; ?>
 
 <div class="stack">
-<div class="filters"><form method="GET"><div class="searchbox"><span class="material-symbols-rounded" aria-hidden="true">search</span><input class="input" type="search" name="q" placeholder="Cari kode atau nama barang" aria-label="Cari kode atau nama barang" value="<?= Helper::e($search) ?>"></div><div class="chips"><input type="hidden" name="kategori" value="<?= $kategoriId > 0 ? (string) $kategoriId : '' ?>"><button type="button" class="chip<?= $kategoriId === 0 ? ' active' : '' ?>" onclick="this.form.kategori.value='';this.form.submit();" aria-pressed="<?= $kategoriId === 0 ? 'true' : 'false' ?>">Semua</button><?php foreach ($categories as $category): $cid = (int) $category['id_kategori']; $isActiveChip = ($kategoriId === $cid); ?><button type="button" class="chip<?= $isActiveChip ? ' active' : '' ?>" onclick="this.form.kategori.value='<?= $cid ?>';this.form.submit();" aria-pressed="<?= $isActiveChip ? 'true' : 'false' ?>"><?= Helper::e((string) ($category['nama_kategori'] ?? '')) ?></button><?php endforeach; ?></div></form></div>
-<div class="card flush"><div class="table-wrap"><table id="tbl-barang" style="min-width:820px"><thead><tr><th scope='col'>Kode</th><th scope='col'>Jenis Fasilitas</th><th scope='col'>Kategori</th><th scope='col'>Lokasi Penempatan</th><th scope='col'>Kondisi</th><th scope='col'>Aksi</th></tr></thead><tbody>
+<div class="filters"><form method="GET"><div class="searchbox"><span class="material-symbols-rounded" aria-hidden="true">search</span><input class="input" type="search" name="q" placeholder="Cari kode atau nama barang" aria-label="Cari kode atau nama barang" value="<?= Helper::e($search) ?>"></div><div class="chips"><input type="hidden" name="kategori" value="<?= $kategoriId > 0 ? (string) $kategoriId : '' ?>"><button type="button" class="chip<?= $kategoriId === 0 ? ' active' : '' ?>" onclick="this.form.kategori.value='';this.form.submit();" aria-pressed="<?= $kategoriId === 0 ? 'true' : 'false' ?>">Semua</button><?php foreach ($categories as $category): $cid = (int) $category['id_kategori']; $isActiveChip = ($kategoriId === $cid); ?><button type="button" class="chip<?= $isActiveChip ? ' active' : '' ?>" onclick="this.form.kategori.value='<?= $cid ?>';this.form.submit();" aria-pressed="<?= $isActiveChip ? 'true' : 'false' ?>"><?= Helper::e((string) ($category['nama_kategori'] ?? '')) ?></button><?php endforeach; ?></div><div class="filter-status"><span class="t-caption muted">Status</span><div class="chips"><input type="hidden" name="status" value="<?= Helper::e($statusFilter) ?>"><button type="button" class="chip<?= $statusFilter === '' ? ' active' : '' ?>" onclick="this.form.status.value='';this.form.submit();" aria-pressed="<?= $statusFilter === '' ? 'true' : 'false' ?>">Semua</button><button type="button" class="chip<?= $statusFilter === '1' ? ' active' : '' ?>" onclick="this.form.status.value='1';this.form.submit();" aria-pressed="<?= $statusFilter === '1' ? 'true' : 'false' ?>">Aktif</button><button type="button" class="chip<?= $statusFilter === '0' ? ' active' : '' ?>" onclick="this.form.status.value='0';this.form.submit();" aria-pressed="<?= $statusFilter === '0' ? 'true' : 'false' ?>">Nonaktif</button></div></div></form></div>
+<div class="card flush"><div class="table-wrap"><table id="tbl-barang" style="min-width:820px"><thead><tr><th scope='col'>Kode</th><th scope='col'>Jenis Fasilitas</th><th scope='col'>Kategori</th><th scope='col'>Lokasi Penempatan</th><th scope='col'>Kondisi</th><th scope='col'>Status</th><th scope='col'>Aksi</th></tr></thead><tbody>
 <?php if ($items === []): ?>
-<tr class="empty-row"><td colspan="6"><?= Helper::e($emptyMessage) ?></td></tr>
+<tr class="empty-row"><td colspan="7"><?= Helper::e($emptyMessage) ?></td></tr>
 <?php else: ?>
 <?php foreach ($items as $item):
     $idBarang = (int) ($item['id_barang'] ?? 0);
     $kodeBarang = (string) ($item['kode_barang'] ?? '');
     $kondisiLabel = $kondisiMap[(string) ($item['kondisi'] ?? '')] ?? '-';
+    $isActive = (int) ($item['status_aktif'] ?? 1) === 1;
 ?>
 <tr>
 <td><?= Helper::e($kodeBarang) ?></td>
@@ -63,7 +64,8 @@
 <td><?= Helper::e((string) ($item['nama_kategori'] ?? '')) ?></td>
 <td><?= Helper::e((string) ($item['gedung'] ?? '')) ?>, <?= Helper::e((string) ($item['nama_ruangan'] ?? '')) ?></td>
 <td><?= Helper::e($kondisiLabel) ?></td>
-<td class="actions"><div class="row"><a class="icon-btn" href="edit-barang.php" aria-label="Edit barang" title="Edit barang"><span class="material-symbols-rounded" aria-hidden="true">edit</span></a><form method="post" action="data-barang.php"><?= Helper::csrfField() ?><input type="hidden" name="action" value="deactivate_item"><input type="hidden" name="id_barang" value="<?= $idBarang ?>"><button type="submit" class="icon-btn" aria-label="Nonaktifkan barang" title="Nonaktifkan barang" data-confirm="Barang <?= Helper::e($kodeBarang) ?> tidak akan muncul lagi di pilihan laporan mahasiswa." data-confirm-title="Nonaktifkan barang?"><span class="material-symbols-rounded" aria-hidden="true">block</span></button></form></div></td>
+<td><span class="badge <?= $isActive ? 'aktif' : 'nonaktif' ?>"><?= $isActive ? 'Aktif' : 'Nonaktif' ?></span></td>
+<td class="actions"><div class="row"><a class="icon-btn" href="edit-barang.php" aria-label="Edit barang" title="Edit barang"><span class="material-symbols-rounded" aria-hidden="true">edit</span></a><form method="post" action="data-barang.php"><?= Helper::csrfField() ?><input type="hidden" name="action" value="<?= $isActive ? 'deactivate_item' : 'activate_item' ?>"><input type="hidden" name="id_barang" value="<?= $idBarang ?>"><button type="submit" class="icon-btn" aria-label="<?= $isActive ? 'Nonaktifkan barang' : 'Aktifkan barang' ?>" title="<?= $isActive ? 'Nonaktifkan barang' : 'Aktifkan barang' ?>" data-confirm="<?= $isActive ? 'Barang ' . Helper::e($kodeBarang) . ' tidak akan muncul lagi di pilihan laporan mahasiswa.' : 'Barang ' . Helper::e($kodeBarang) . ' akan muncul kembali di pilihan laporan mahasiswa.' ?>" data-confirm-title="<?= $isActive ? 'Nonaktifkan barang?' : 'Aktifkan barang?' ?>"><span class="material-symbols-rounded" aria-hidden="true"><?= $isActive ? 'block' : 'check_circle' ?></span></button></form></div></td>
 </tr>
 <?php endforeach; ?>
 <?php endif; ?>
@@ -76,6 +78,9 @@ for ($i = 1; $i <= $totalPages; $i++):
     }
     if ($kategoriId > 0) {
         $linkParams['kategori'] = $kategoriId;
+    }
+    if ($statusFilter !== '') {
+        $linkParams['status'] = $statusFilter;
     }
     if ($i > 1) {
         $linkParams['page'] = $i;

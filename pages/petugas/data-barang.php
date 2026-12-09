@@ -6,9 +6,9 @@ require_once __DIR__ . '/../../app/controllers/PetugasController.php';
 
 $currentUser = Auth::guard(['Petugas']);
 
-// Tangani POST (Nonaktifkan barang) sebelum render — pola sama dengan
-// pages/petugas/detail-laporan.php; handle() selalu berakhir dengan
-// redirect (exit).
+// Tangani POST (Nonaktifkan / Aktifkan barang) sebelum render — pola sama
+// dengan pages/petugas/detail-laporan.php; handle() selalu berakhir
+// dengan redirect (exit).
 if (($_SERVER['REQUEST_METHOD'] ?? 'GET') === 'POST') {
     (new PetugasController())->handle();
 }
@@ -19,6 +19,7 @@ if (($_SERVER['REQUEST_METHOD'] ?? 'GET') === 'POST') {
 $data = PetugasController::getDataBarang();
 $search = $data['search'];
 $kategoriId = $data['kategori_id'];
+$statusFilter = $data['status'];
 $page = $data['page'];
 $totalPages = $data['total_pages'];
 $totalItems = $data['total'];
@@ -33,13 +34,13 @@ $kondisiMap = [
     KONDISI_BERAT  => 'Rusak Berat',
 ];
 
-$emptyMessage = ($search === '' && $kategoriId === 0)
+$emptyMessage = ($search === '' && $kategoriId === 0 && $statusFilter === '')
     ? 'Belum ada data barang.'
     : 'Tidak ada data yang cocok dengan pencarian Anda.';
 
 $pageTitle = 'Data Barang';
 $activeMenu = 'data-barang';
 
-// View di-include SETELAH kontroler menyiapkan seluruh data (tujuh kunci
+// View di-include SETELAH kontroler menyiapkan seluruh data (delapan kunci
 // hasil getDataBarang() dibuka menjadi variabel siap tampil di bawah).
 require __DIR__ . '/../../app/views/petugas/data-barang.php';

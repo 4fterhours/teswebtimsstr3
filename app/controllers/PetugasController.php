@@ -12,10 +12,11 @@ require_once __DIR__ . '/../models/MasterDataModel.php';
 /**
  * Handler aksi POST Modul Petugas untuk verifikasi laporan & manajemen barang.
  *
- * Tiga aksi:
+ * Empat aksi:
  * - verify_report   : Menunggu → Diverifikasi (catatan opsional).
  * - reject_report   : Menunggu → Ditolak (alasan wajib, sesuai PRD §6.6).
  * - deactivate_item : nonaktifkan barang (PRD §6.4 — tanpa hapus permanen).
+ * - activate_item   : aktifkan kembali barang nonaktif (soft, idempoten).
  *
  * Ketentuan akses:
  * - Hanya role Petugas (Auth::guard).
@@ -73,13 +74,14 @@ final class PetugasController
     /**
      * Data halaman Data Barang Petugas (PRD §6.4) — siap tampil untuk view.
      *
-     * Pemisahan MVC: pembacaan parameter (q/kategori/page), validasi,
+     * Pemisahan MVC: pembacaan parameter (q/kategori/status/page), validasi,
      * pengambilan model, dan perhitungan pagination sepenuhnya di sini;
-     * view `pages/petugas/data-barang.php` hanya menampilkan. Daftar hanya
-     * memuat barang aktif (status_aktif = 1) — penonaktifan mengeluarkan
-     * barang dari daftar tanpa penghapusan permanen. Pencarian dan filter
-     * kategori dipertahankan pada hasil sehingga tautan pager membawa
-     * parameter yang sama saat berpindah halaman.
+     * view `pages/petugas/data-barang.php` hanya menampilkan. Default
+     * menampilkan **seluruh barang** (aktif maupun nonaktif); filter `status`
+     * menyaring ke `status_aktif` 1/0 mengikuti pilihan pengguna (pola
+     * halaman Admin). Penonaktifan bersifat soft — barang tidak pernah dihapus
+     * permanen. Pencarian, filter kategori, dan filter status saling
+     * menggabung; tautan pager membawa ketiganya saat berpindah halaman.
      *
      * Parameter model opsional hanya sebagai seam injeksi untuk harness
      * uji CLI (tanpa koneksi MySQL); production memakai default.
@@ -89,6 +91,7 @@ final class PetugasController
      *     categories: array<int, array<string, mixed>>,
      *     search: string,
      *     kategori_id: int,
+     *     status: string,
      *     page: int,
      *     total: int,
      *     total_pages: int
@@ -120,7 +123,19 @@ final class PetugasController
         $itemModel = $itemModel ?? new FacilityItemModel();
         $limit = 10;
 
-        $filters = ['status_aktif' => 1];
+        // Filter status: '' = Semua (default — aktif & nonaktif tampil),
+        // '1' = hanya aktif, '0' = hanya nonaktif; nilai asing → Semua.
+        $rawStatus = $_GET['status'] ?? '';
+        $statusFilter = is_string($rawStatus) && in_array($rawStatus, ['', '0', '1'], true)
+            ? $rawStatus
+            : '';
+
+        $filters = [];
+        if ($statusFilter === '1') {
+            $filters['status_aktif'] = 1;
+        } elseif ($statusFilter === '0') {
+            $filters['status_aktif'] = 0;
+        }
         if ($search !== '') {
             $filters['search'] = $search;
         }
@@ -150,6 +165,7 @@ final class PetugasController
             'categories'  => $categories,
             'search'      => $search,
             'kategori_id' => $kategoriId,
+            'status'      => $statusFilter,
             'page'        => $page,
             'total'       => $total,
             'total_pages' => $totalPages,
@@ -171,7 +187,7 @@ final class PetugasController
         // sebelum dispatch (post_max_size / CSRF) tetap kembali ke halaman
         // asal permintaan — aksi barang berakhir di data-barang.php.
         $action = (string) ($_POST['action'] ?? '');
-        $this->redirectTarget = $action === 'deactivate_item'
+        $this->redirectTarget = in_array($action, ['deactivate_item', 'activate_item'], true)
             ? '/pages/petugas/data-barang.php'
             : '/pages/petugas/daftar-laporan.php';
 
@@ -199,6 +215,7 @@ final class PetugasController
                 'verify_report' => $this->verifyReport($user),
                 'reject_report' => $this->rejectReport($user),
                 'deactivate_item' => $this->deactivateItem(),
+                'activate_item' => $this->activateItem(),
                 default => throw new InvalidArgumentException('Aksi tidak dikenal.'),
             };
         } catch (PDOException $exception) {
@@ -290,33 +307,73 @@ final class PetugasController
      */
     private function deactivateItem(): void
     {
+        $item = $this->loadTargetItem();
+        $idBarang = (int) $item['id_barang'];
+        $kode = (string) ($item['kode_barang'] ?? '');
+
+        // Idempoten: barang sudah nonaktif tidak diubah lagi.
+        if ((int) ($item['status_aktif'] ?? 1) === 0) {
+            Helper::flash('info', 'Barang ' . $kode . ' sudah nonaktif.', 'info');
+            return;
+        }
+
+        $items = $this->items ?? new FacilityItemModel();
+        if (!$items->setStatus($idBarang, false)) {
+            throw new RuntimeException('Status barang gagal diperbarui.');
+        }
+
+        Helper::flash('success', 'Barang ' . $kode . ' berhasil dinonaktifkan.', 'success');
+    }
+
+    /**
+     * Aktifkan kembali barang nonaktif (soft — tanpa perubahan skema).
+     * Idempoten: barang sudah aktif tidak diubah lagi.
+     *
+     * @throws InvalidArgumentException|RuntimeException
+     */
+    private function activateItem(): void
+    {
+        $item = $this->loadTargetItem();
+        $idBarang = (int) $item['id_barang'];
+        $kode = (string) ($item['kode_barang'] ?? '');
+
+        if ((int) ($item['status_aktif'] ?? 1) === 1) {
+            Helper::flash('info', 'Barang ' . $kode . ' sudah aktif.', 'info');
+            return;
+        }
+
+        $items = $this->items ?? new FacilityItemModel();
+        if (!$items->setStatus($idBarang, true)) {
+            throw new RuntimeException('Status barang gagal diperbarui.');
+        }
+
+        Helper::flash('success', 'Barang ' . $kode . ' berhasil diaktifkan.', 'success');
+    }
+
+    /**
+     * Validasi umum aksi status barang: id_barang integer ≥1 dan barang
+     * harus ada (soft deactivation/activation tidak menghapus data).
+     *
+     * @return array<string, mixed> Data barang dari FacilityItemModel::find().
+     * @throws InvalidArgumentException|RuntimeException
+     */
+    private function loadTargetItem(): array
+    {
         $rawId = $_POST['id_barang'] ?? '';
         $idBarang = filter_var($rawId, FILTER_VALIDATE_INT, ['options' => ['min_range' => 1]]);
 
         if ($idBarang === false || $idBarang === null) {
             throw new InvalidArgumentException('ID barang tidak valid.');
         }
-        $idBarang = (int) $idBarang;
 
         $items = $this->items ?? new FacilityItemModel();
-        $item = $items->find($idBarang);
+        $item = $items->find((int) $idBarang);
 
         if ($item === null) {
             throw new RuntimeException('Barang tidak ditemukan.');
         }
 
-        $kode = (string) ($item['kode_barang'] ?? '');
-
-        if ((int) ($item['status_aktif'] ?? 1) === 0) {
-            Helper::flash('info', 'Barang ' . $kode . ' sudah nonaktif.', 'info');
-            return;
-        }
-
-        if (!$items->setStatus($idBarang, false)) {
-            throw new RuntimeException('Status barang gagal diperbarui.');
-        }
-
-        Helper::flash('success', 'Barang ' . $kode . ' berhasil dinonaktifkan.', 'success');
+        return $item;
     }
 
     /**
