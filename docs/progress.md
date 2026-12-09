@@ -274,6 +274,15 @@ Dokumen ini mencatat perkembangan implementasi fitur SIPERUSAK.
   - **Pengujian browser manual (XAMPP): BELUM** — yang masih perlu dikonfirmasi: tampilan daftar + pencarian/filter/pagination pada MySQL, detail/foto/riwayat dengan data nyata, aksi Verifikasi & Tolak dari browser (flash PRG, riwayat tercatat), penolakan tanpa alasan, laporan ditugaskan petugas lain ditolak, RBAC non-Petugas ditolak, serta regresi alur Admin verifikasi di browser. **Tidak ada pengujian browser/MySQL yang dilakukan pada tahap ini.**
 
 
+- **Penugasan Petugas — keputusan visibilitas & penyempurnaan UI (lanjutan modul verifikasi):**
+  - **Keputusan final (dipastikan ulang ke PRD):** visibilitas daftar **TETAP sesuai PRD §4.2/§6.6** — seluruh Petugas melihat seluruh laporan masuk; **tanpa filter `id_petugas`** pada query daftar, pencarian, pagination, maupun jumlah laporan. Satu-satunya pembatasan adalah **hak aksi** Verifikasi/Tolak yang divalidasi di server (laporan ditugaskan petugas lain hanya dapat dilihat, tidak diubah; laporan belum ditugaskan boleh diproses petugas mana pun). Halaman detail tetap terbuka bagi semua Petugas via daftar maupun URL langsung (tanpa redirect berbasis penugasan).
+  - **`pages/petugas/daftar-laporan.php`:** setiap baris kini menampilkan **badge netral** (`badge nonaktif`, token warna desain yang ada — tanpa CSS baru) pada kolom Status dengan label persis: **"Belum Ditugaskan"**, **"Ditugaskan kepada Anda"**, atau **"Ditugaskan kepada [Nama Petugas]"** (fallback `Petugas #id` bila nama kosong); seluruh output via `Helper::e`. Kolom filter/pagination tidak berubah.
+  - **`pages/petugas/detail-laporan.php`:** nilai kv **Penugasan** memakai tiga label yang sama; catatan pada laporan milik petugas lain diperjelas menjadi **"Anda hanya memiliki hak melihat, bukan mengubah status laporan ini — tombol Verifikasi dan Tolak hanya tersedia bagi petugas penerima penugasan."** Tombol aksi tetap tidak dirender tanpa hak (`canVerify`); validasi server tetap penentu.
+  - **Pengujian otomatis (harness Petugas dibangun ulang pasca-reset `/tmp`, kini 80 kasus):**
+    - **80/80 PASS** — bagian baru **D1–D6**: laporan milik petugas lain tetap terlihat di daftar; `countAll` == `count(all())` untuk filter pencarian & status (pagination konsisten); `find()` tetap mengembalikan data (detail terbuka); setelah `assignPetugas` P1→P2: laporan tetap tampil, **P1 lama terblokir via POST**, **P2 baru dapat memverifikasi**; laporan tanpa penugasan dapat diverifikasi/ditolak petugas mana pun. **C17–C20**: label badge & detail persis spesifikasi, tanpa `'id_petugas' =>` (filter) di view daftar, redirect detail tetap hanya 2 (validasi GET), catatan hak-lihat ada.
+    - Regresi Admin/Mahasiswa **36/36 PASS**, jsdom **15/15 PASS**, PHP lint **0 gagal**, `node --check` **0 gagal**.
+  - **Pengujian browser manual (XAMPP): BELUM** — tampilan badge pada data nyata; alur Admin mengubah penugasan lalu refresh daftar/detail; aksi Verifikasi/Tolak via browser dengan dua akun Petugas. **Tidak ada pengujian browser/MySQL yang dilakukan pada tahap ini.**
+
 ## B. Sedang Dikerjakan
 
 *(Belum ada pekerjaan yang sedang dikerjakan.)*

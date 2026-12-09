@@ -65,11 +65,20 @@ $myId = (int) ($currentUser['id_user'] ?? 0);
 $assignedOther = $idPetugasRow !== null && $idPetugasRow !== $myId;
 $canVerify = $statusSaatIni === STATUS_LAPORAN_MENUNGGU && !$assignedOther;
 
-$assignedLabel = 'Belum ditugaskan';
+// Label penugasan sesuai keputusan UI: "Belum Ditugaskan" /
+// "Ditugaskan kepada Anda" / "Ditugaskan kepada [Nama]".
+$assignedName = '';
 if ($idPetugasRow !== null) {
     $assignedName = trim((string) ($report['nama_petugas'] ?? ''));
-    $assignedLabel = $assignedName !== '' ? $assignedName : ('Petugas #' . $idPetugasRow);
+    if ($assignedName === '') {
+        $assignedName = 'Petugas #' . $idPetugasRow;
+    }
 }
+$assignmentDisplay = match (true) {
+    $idPetugasRow === null  => 'Belum Ditugaskan',
+    $idPetugasRow === $myId => 'Ditugaskan kepada Anda',
+    default                 => 'Ditugaskan kepada ' . $assignedName,
+};
 
 $flashes = Helper::allFlash();
 
@@ -127,7 +136,7 @@ $activeMenu = 'daftar-laporan';
 <div class="split wide-side">
 <div class="stack">
   <section class="card"><h2 class="t-headline-sm">Informasi Laporan</h2>
-    <div class="kv-grid"><div class="kv"><div class="k">Pelapor</div><div class="v"><?= Helper::e($report['nama_pelapor'] ?? '-') ?></div></div><div class="kv"><div class="k">NIM</div><div class="v"><?= Helper::e($report['nim_pelapor'] ?? '-') ?></div></div><div class="kv"><div class="k">Tanggal Lapor</div><div class="v"><?= $fmtDate($report['created_at'] ?? '') ?></div></div><div class="kv"><div class="k">Kode Inventaris</div><div class="v"><?= Helper::e($report['kode_barang'] ?? '-') ?></div></div><div class="kv"><div class="k">Jenis Fasilitas</div><div class="v"><?= Helper::e($report['nama_fasilitas'] ?? '-') ?></div></div><div class="kv"><div class="k">Lokasi</div><div class="v"><?= Helper::e($report['gedung'] ?? '-') ?>, Lantai <?= Helper::e($report['lantai'] ?? '-') ?>, <?= Helper::e($report['nama_ruangan'] ?? '-') ?></div></div><div class="kv"><div class="k">Kondisi Barang Saat Ini</div><div class="v"><?= Helper::e($kondisiLabel) ?></div></div><div class="kv"><div class="k">Penugasan</div><div class="v"><?= Helper::e($assignedLabel) ?></div></div></div>
+    <div class="kv-grid"><div class="kv"><div class="k">Pelapor</div><div class="v"><?= Helper::e($report['nama_pelapor'] ?? '-') ?></div></div><div class="kv"><div class="k">NIM</div><div class="v"><?= Helper::e($report['nim_pelapor'] ?? '-') ?></div></div><div class="kv"><div class="k">Tanggal Lapor</div><div class="v"><?= $fmtDate($report['created_at'] ?? '') ?></div></div><div class="kv"><div class="k">Kode Inventaris</div><div class="v"><?= Helper::e($report['kode_barang'] ?? '-') ?></div></div><div class="kv"><div class="k">Jenis Fasilitas</div><div class="v"><?= Helper::e($report['nama_fasilitas'] ?? '-') ?></div></div><div class="kv"><div class="k">Lokasi</div><div class="v"><?= Helper::e($report['gedung'] ?? '-') ?>, Lantai <?= Helper::e($report['lantai'] ?? '-') ?>, <?= Helper::e($report['nama_ruangan'] ?? '-') ?></div></div><div class="kv"><div class="k">Kondisi Barang Saat Ini</div><div class="v"><?= Helper::e($kondisiLabel) ?></div></div><div class="kv"><div class="k">Penugasan</div><div class="v"><?= Helper::e($assignmentDisplay) ?></div></div></div>
     <div class="kv"><div class="k">Deskripsi Kerusakan</div><div class="v"><?= nl2br(Helper::e($report['deskripsi'] ?? '')) ?></div></div></section>
   <section class="card"><h2 class="t-headline-sm">Foto Kerusakan</h2>
     <?php if ($photos === []): ?>
@@ -167,7 +176,7 @@ $activeMenu = 'daftar-laporan';
   </form>
   <?php elseif ($assignedOther): ?>
   <div class="card"><h2 class="t-headline-sm">Verifikasi Laporan</h2>
-    <div class="note" role="status"><span class="material-symbols-rounded" aria-hidden="true">info</span><span>Laporan ini ditugaskan kepada <?= Helper::e($assignedLabel) ?>. Hanya petugas yang ditugaskan yang dapat memverifikasi atau menolak laporan ini.</span></div>
+    <div class="note" role="status"><span class="material-symbols-rounded" aria-hidden="true">info</span><span>Laporan ini ditugaskan kepada <?= Helper::e($assignedName) ?>. Anda hanya memiliki hak melihat, bukan mengubah status laporan ini — tombol Verifikasi dan Tolak hanya tersedia bagi petugas penerima penugasan.</span></div>
   </div>
   <?php else: ?>
   <div class="card"><h2 class="t-headline-sm">Verifikasi Laporan</h2>

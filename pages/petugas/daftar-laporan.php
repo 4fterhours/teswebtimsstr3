@@ -23,6 +23,14 @@ if ($status !== 'Semua' && !in_array($status, STATUS_LAPORAN_LIST, true)) {
 $reportModel = new ReportModel();
 $limit = 10;
 
+// Kebijakan visibilitas PRD §4.2/§6.6: seluruh petugas melihat seluruh
+// laporan yang masuk — TANPA filter id_petugas pada query, pencarian,
+// pagination, maupun jumlah. Penugasan ditampilkan sebagai badge agar
+// jelas laporan "Belum Ditugaskan", "Ditugaskan kepada Anda", atau
+// "Ditugaskan kepada [Nama]"; hak aksi Verifikasi/Tolak tetap
+// dikendalikan di halaman detail (validasi server-side).
+$myId = (int) ($currentUser['id_user'] ?? 0);
+
 $filters = [
     'search'         => $search !== '' ? $search : null,
     'status_laporan' => $status !== 'Semua' ? $status : null,
@@ -138,6 +146,16 @@ $emptyMessage = ($status === STATUS_LAPORAN_MENUNGGU && $search === '')
                     $badgeClass = $statusBadgeMap[$st] ?? '';
                     $kondisiLabel = $kondisiMap[(string) ($report['kondisi'] ?? '')] ?? '-';
                     $ts = strtotime((string) ($report['created_at'] ?? ''));
+
+                    $idPetugasRow = ($report['id_petugas'] ?? null) !== null ? (int) $report['id_petugas'] : null;
+                    if ($idPetugasRow === null) {
+                        $assignmentLabel = 'Belum Ditugaskan';
+                    } elseif ($idPetugasRow === $myId) {
+                        $assignmentLabel = 'Ditugaskan kepada Anda';
+                    } else {
+                        $assignedName = trim((string) ($report['nama_petugas'] ?? ''));
+                        $assignmentLabel = 'Ditugaskan kepada ' . ($assignedName !== '' ? $assignedName : ('Petugas #' . $idPetugasRow));
+                    }
                 ?>
                 <tr>
                     <td><?= Helper::e($report['kode_laporan'] ?? '') ?></td>
@@ -146,7 +164,7 @@ $emptyMessage = ($status === STATUS_LAPORAN_MENUNGGU && $search === '')
                     <td><?= Helper::e($report['gedung'] ?? '') ?>, <?= Helper::e($report['nama_ruangan'] ?? '') ?></td>
                     <td><?= ($ts > 0) ? date('d M Y', $ts) : '-' ?></td>
                     <td><?= Helper::e($kondisiLabel) ?></td>
-                    <td><span class="badge <?= Helper::e($badgeClass) ?>"><i></i><?= Helper::e($st) ?></span></td>
+                    <td><span class="badge <?= Helper::e($badgeClass) ?>"><i></i><?= Helper::e($st) ?></span><div style="margin-top:6px"><span class="badge nonaktif" style="white-space:normal"><?= Helper::e($assignmentLabel) ?></span></div></td>
                     <td class="actions"><div class="row"><a class="icon-btn" href="detail-laporan.php?id=<?= (int) ($report['id_laporan'] ?? 0) ?>" aria-label="Lihat detail" title="Lihat detail"><span class="material-symbols-rounded" aria-hidden="true">visibility</span></a></div></td>
                 </tr>
                 <?php endforeach; ?>
