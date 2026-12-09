@@ -6,6 +6,7 @@ require_once __DIR__ . '/../config/Database.php';
 require_once __DIR__ . '/../core/Helper.php';
 require_once __DIR__ . '/../core/Auth.php';
 require_once __DIR__ . '/../models/ReportModel.php';
+require_once __DIR__ . '/../models/FacilityItemModel.php';
 
 /**
  * Handler aksi POST Modul Petugas untuk verifikasi laporan.
@@ -34,6 +35,32 @@ final class PetugasController
     public function __construct(?ReportModel $reports = null)
     {
         $this->reports = $reports ?? new ReportModel();
+    }
+
+    /**
+     * Data Dashboard Petugas — pola sama dengan AdminController::getDashboardData().
+     *
+     * Statistik bersifat global (seluruh laporan masuk) sesuai visibilitas
+     * PRD §4.2/§6.6; hak aksi Verifikasi/Tolak tidak memengaruhi angka.
+     * Tiga query ringan: agregasi status (satu GROUP BY), laporan terbaru,
+     * dan jumlah barang — tanpa query berulang di view.
+     *
+     * @return array{
+     *     stats_summary: array<string, int>,
+     *     latest_reports: array<int, array<string, mixed>>,
+     *     barang_count: int
+     * }
+     */
+    public static function getDashboardData(): array
+    {
+        $reportModel = new ReportModel();
+        $itemModel = new FacilityItemModel();
+
+        return [
+            'stats_summary'  => $reportModel->statsSummary(),
+            'latest_reports' => $reportModel->latest(5),
+            'barang_count'   => $itemModel->countAll(),
+        ];
     }
 
     /**

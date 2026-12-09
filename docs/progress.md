@@ -257,7 +257,7 @@ Dokumen ini mencatat perkembangan implementasi fitur SIPERUSAK.
     - Harness dashboard baru (skema SQLite identik `schema.sql` + FK): **29/29 PASS** — cakupan: keempat angka vs hitungan database (A1–A4), Diverifikasi & Ditolak dihitung terpisah dan tidak masuk kategori lain (A5–A6), total = jumlah lima status tanpa kebocoran (A7), nilai eksplisit mahasiswa A 6/2/1/1 (A8); isolasi antar mahasiswa + jumlah lintas-pelapor tanpa duplikasi (B1–B5); pelapor tanpa laporan → 0/0/0/0 tanpa null + `id_pelapor < 1` ditolak (C1–C7); pemeriksaan statis halaman/model: pemanggilan dengan id login, RBAC utuh, tanpa `$_GET`/`$_POST`, kartu memakai `$stats` + `number_format`, angka statis lama hilang, tabel & link detail tetap ada, `WHERE id_pelapor` prepared statement, konstanta status, dan halaman tidak memakai `statsSummary()` global (D1–D9).
     - Regresi harness model lama: **24/24 PASS** (termasuk skenario tabel Laporan Terbaru terbaru-milik-A).
     - Regresi harness integrasi laporan + uploader: **56/56 PASS**.
-  - **Pengujian browser manual (XAMPP): BELUM** — yang masih perlu dikonfirmasi di browser: angka kartu sesuai data login pada MySQL, tampilan angka 0 untuk mahasiswa tanpa laporan, isolasi antar-akun pada tampilan nyata, responsivitas desktop/mobile, dan tabel Laporan Terbaru tetap benar. **Tidak ada pengujian browser/MySQL yang dilakukan pada tahap ini.**
+  - **Pengujian browser manual (XAMPP): PASS** — angka kartu sesuai data login, tampilan angka 0 untuk mahasiswa tanpa laporan, isolasi antar-akun, responsivitas desktop/mobile, dan tabel Laporan Terbaru dikonfirmasi pengguna bersama regresi (sinkron pada bagian C dan D).
 
 - **Modul Petugas — Verifikasi Laporan (Daftar, Detail, Aksi Verifikasi & Penolakan):**
   - **`app/controllers/PetugasController.php` (baru):** handler POST tunggal untuk dua aksi — `verify_report` (Menunggu → Diverifikasi, catatan opsional) dan `reject_report` (Menunggu → Ditolak, **alasan wajib** sesuai PRD §6.6/§9.2). Alur: guard `Auth::guard([ROLE_PETUGAS])`, deteksi `post_max_size`, CSRF (guard `is_string` → `verifyCsrf`), dispatch `match`, catch bertipe, Post/Redirect/Get + flash type eksplisit. Validasi server-side: ID laporan integer ≥1, laporan ada, **hanya status Menunggu**, **hak akses penugasan** (laporan dengan `id_petugas` tertentu hanya boleh diubah petugas yang bersangkutan; laporan belum ditugaskan dapat diproses petugas mana pun — sesuai PRD §9.2 di mana penugasan awal masih kosong), catatan berbentuk string (array ditolak), UTF-8, ≤65.535 byte.
@@ -333,6 +333,16 @@ Dokumen ini mencatat perkembangan implementasi fitur SIPERUSAK.
     - Foto bukti Mahasiswa: **PASS**
     - Dashboard Statistik Mahasiswa: **PASS**
 
+- **Modul Petugas — Dashboard Dinamis:**
+  - **`app/controllers/PetugasController.php`:** static `getDashboardData()` (pola sama dengan `AdminController::getDashboardData`) mengembalikan `stats_summary` (`ReportModel::statsSummary()` — agregasi global satu query GROUP BY), `latest_reports` (`ReportModel::latest(5)` — prepared statement), dan `barang_count` (`FacilityItemModel::countAll()`); total tiga query ringan per render, tanpa SQL di view.
+  - **`pages/petugas/dashboard.php` (dari statis → dinamis):** enam kartu sesuai PRD §6.7 — **Total Laporan Masuk, Laporan Menunggu, Laporan Diverifikasi, Laporan Diproses, Laporan Selesai, Total Barang** — dirender dari `$statsSummary`/`$barangCount` via `number_format`; **tanpa kartu Ditolak** (Ditolak tetap ikut terhitung pada Total). Tabel **Laporan Terbaru** (5 baris terbaru, seluruh status, link `detail-laporan.php?id=`, empty state "Belum ada laporan masuk.", `Helper::e()` pada seluruh sel dinamis); grid `.stats` tetap 4 kolom desktop / 2 ≤1200px / 1 ≤760px (kartu keenam turun natural, tanpa hack span agar media query tetap benar); RBAC `Auth::guard(['Petugas'])`, markup/layout/token desain tidak diubah.
+  - **Kebijakan visibilitas:** statistik bersifat **global seluruh laporan** — tanpa filter `id_petugas`/`id_pelapor` apa pun (PRD §4.2/§6.6); hak Verifikasi/Tolak tetap per penugasan dan tidak memengaruhi angka dashboard.
+  - **Pemeriksaan otomatis:**
+    - PHP syntax check seluruh file PHP di repo: **PASS**; `node --check` `assets/js/app.js`: **PASS**.
+    - Harness dashboard baru (skema SQLite identik `schema.sql` + view): **29/29 PASS** — cakupan: angka per status vs hitungan database + total = Σ lima status (A1–A7), pengelompokan status tepat pada `statsByStatus` (A8), cakupan lintas-pelapor 6+4 = 10 (A9), `statsSummary()` tanpa filter pelapor/petugas di sumber (A10); database kosong → seluruh angka 0 + `latest(5)` = `[]` + barang 0 (B1–B3); laporan terbaru urutan & kolom untuk tabel (C1–C5); pemeriksaan statis controller & view: tiga kunci + pemanggilan model tanpa SQL mentah, RBAC utuh, enam kartu PRD, angka dari `$statsSummary`/`$barangCount` (angka statis lama hilang), bagian stats tanpa Ditolak, empty state + badge + escape + link detail, tanpa `$_GET`/`$_POST`, link halaman utama tetap (D1–D11).
+    - Regresi: harness verifikasi Petugas **80/80 PASS**, harness regresi Admin/Mahasiswa + UI JS **36/36 PASS**, jsdom detail Petugas **15/15 PASS**.
+  - **Pengujian browser manual (XAMPP): BELUM** — yang masih perlu dikonfirmasi di browser: angka kartu sesuai data MySQL, tampilan angka 0 saat database kosong, responsivitas desktop/mobile, dan tabel Laporan Terbaru. **Tidak ada pengujian browser/MySQL yang dilakukan pada tahap ini.**
+
 ## B. Sedang Dikerjakan
 
 *(Belum ada pekerjaan yang sedang dikerjakan.)*
@@ -342,10 +352,11 @@ Dokumen ini mencatat perkembangan implementasi fitur SIPERUSAK.
 ### Modul Mahasiswa
 - [x] Integrasi data real (`ReportModel`, `FacilityItemModel`) pada halaman mahasiswa (menggantikan data statis) — **selesai**; pengujian browser manual di XAMPP dikonfirmasi pengguna **PASS** (lihat bagian A).
 - [x] Integrasi `Uploader` untuk foto bukti laporan + pengiriman laporan end-to-end — **selesai**; pengujian browser manual di XAMPP dikonfirmasi pengguna **PASS** (lihat bagian A).
-- [x] Dashboard statistik dinamis — **selesai pada tahap implementasi** (pengujian otomatis lulus, lihat bagian A); pengujian browser manual XAMPP masih **pending**.
+- [x] Dashboard statistik dinamis — **selesai; pengujian otomatis lulus dan pengujian browser manual XAMPP dikonfirmasi pengguna PASS, termasuk regresi (lihat bagian A).**
 
 ### Modul Petugas
 - [x] Verifikasi laporan (Menunggu → Diverifikasi/Ditolak) — **selesai; pengujian otomatis lulus dan pengujian browser manual XAMPP dikonfirmasi pengguna PASS** (lihat bagian A).
+- [x] Dashboard dinamis — **selesai pada tahap implementasi** (pengujian otomatis lulus, lihat bagian A); pengujian browser manual XAMPP masih **pending**.
 - [ ] Update status laporan (Diproses/Selesai).
 - [ ] Manajemen barang fasilitas (`FacilityItemModel`).
 - [ ] Assign petugas.
@@ -363,6 +374,7 @@ Dokumen ini mencatat perkembangan implementasi fitur SIPERUSAK.
 5. Halaman pemantauan Data Barang Admin (READ-ONLY selesai).
 6. CRUD Barang Fasilitas (Create & Update) - **Selesai** (dengan pagination, alignment, dan responsivitas).
 7. Modul Mahasiswa — integrasi data real, Uploader foto bukti, dan pengiriman laporan end-to-end - **Selesai** (termasuk pengujian browser XAMPP yang dikonfirmasi pengguna).
-8. Dashboard Statistik Dinamis Mahasiswa (kartu statistik) - **Selesai** pada tahap implementasi (pengujian otomatis lulus; pengujian browser manual masih pending).
+8. Dashboard Statistik Dinamis Mahasiswa (kartu statistik) - **Selesai** (pengujian otomatis lulus, pengujian browser manual XAMPP dikonfirmasi pengguna PASS, termasuk regresi).
 9. Modul Petugas — verifikasi laporan (Menunggu → Diverifikasi/Ditolak) - **Selesai** (implementasi, pengujian otomatis lulus, dan pengujian browser manual XAMPP dikonfirmasi pengguna PASS).
 10. Sisa Modul Petugas (update status Diproses/Selesai, manajemen barang fasilitas, Assign Petugas sebagai fitur tersendiri), endpoint JSON API, dan pengujian End-to-End - **Belum**.
+11. Dashboard Petugas Dinamis - **Selesai** pada tahap implementasi (pengujian otomatis lulus; pengujian browser manual masih pending).
