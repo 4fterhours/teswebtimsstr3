@@ -271,7 +271,7 @@ Dokumen ini mencatat perkembangan implementasi fitur SIPERUSAK.
     - Uji JS dengan jsdom (9 skenario): **9/9 PASS** — reject tanpa alasan dicegah + error; reject ber-alasan & verify tanpa alasan dilanjutkan; anti double-submit; error hilang saat mengetik.
     - Regresi: harness model lama **24/24 PASS**, harness integrasi laporan+uploader **56/56 PASS**, harness dashboard statistik **29/29 PASS** (termasuk jalur Admin `updateStatus` 5-argumen).
   - **Belum di luar cakupan tahap ini:** update status Diproses/Selesai, manajemen barang Petugas, Assign Petugas, dan Dashboard Petugas (masih statis).
-  - **Pengujian browser manual (XAMPP): BELUM** — yang masih perlu dikonfirmasi: tampilan daftar + pencarian/filter/pagination pada MySQL, detail/foto/riwayat dengan data nyata, aksi Verifikasi & Tolak dari browser (flash PRG, riwayat tercatat), penolakan tanpa alasan, laporan ditugaskan petugas lain ditolak, RBAC non-Petugas ditolak, serta regresi alur Admin verifikasi di browser. **Tidak ada pengujian browser/MySQL yang dilakukan pada tahap ini.**
+  - **Pengujian browser manual (XAMPP): PASS** — seluruh skenario daftar, detail, verifikasi, penolakan, hak aksi, keamanan, dan regresi dikonfirmasi pengguna; rincian per kelompok pada entri **"Modul Petugas — Pengujian Manual XAMPP (dikonfirmasi pengguna)"** di bawah.
 
 
 - **Penugasan Petugas — keputusan visibilitas & penyempurnaan UI (lanjutan modul verifikasi):**
@@ -281,7 +281,57 @@ Dokumen ini mencatat perkembangan implementasi fitur SIPERUSAK.
   - **Pengujian otomatis (harness Petugas dibangun ulang pasca-reset `/tmp`, kini 80 kasus):**
     - **80/80 PASS** — bagian baru **D1–D6**: laporan milik petugas lain tetap terlihat di daftar; `countAll` == `count(all())` untuk filter pencarian & status (pagination konsisten); `find()` tetap mengembalikan data (detail terbuka); setelah `assignPetugas` P1→P2: laporan tetap tampil, **P1 lama terblokir via POST**, **P2 baru dapat memverifikasi**; laporan tanpa penugasan dapat diverifikasi/ditolak petugas mana pun. **C17–C20**: label badge & detail persis spesifikasi, tanpa `'id_petugas' =>` (filter) di view daftar, redirect detail tetap hanya 2 (validasi GET), catatan hak-lihat ada.
     - Regresi Admin/Mahasiswa **36/36 PASS**, jsdom **15/15 PASS**, PHP lint **0 gagal**, `node --check` **0 gagal**.
-  - **Pengujian browser manual (XAMPP): BELUM** — tampilan badge pada data nyata; alur Admin mengubah penugasan lalu refresh daftar/detail; aksi Verifikasi/Tolak via browser dengan dua akun Petugas. **Tidak ada pengujian browser/MySQL yang dilakukan pada tahap ini.**
+  - **Pengujian browser manual (XAMPP): PASS** — tampilan badge pada data nyata, visibilitas PRD, dan perubahan penugasan setelah refresh dikonfirmasi pengguna; rincian pada entri **"Modul Petugas — Pengujian Manual XAMPP (dikonfirmasi pengguna)"** di bawah.
+
+
+- **Modul Petugas — Pengujian Manual XAMPP (dikonfirmasi pengguna):**
+  - Seluruh skenario di bawah dijalankan pada lingkungan MySQL/XAMPP sesungguhnya dan **dikonfirmasi PASS oleh pengguna** sebagai finalisasi pengujian Modul Petugas (baseline implementasi `b5fd02e`, `41c0e43`, `06a8cbd`). Pemeriksaan otomatis pada entri sebelumnya tetap berlaku sebagai bukti regresi.
+  - **A. Daftar Laporan:**
+    - Tampilan dan data database: **PASS**
+    - Default Menunggu: **PASS**
+    - Search kode dan nama barang: **PASS**
+    - Filter status dan kombinasi filter: **PASS**
+    - Reset, pagination, dan empty state: **PASS**
+  - **B. Penugasan dan Visibilitas:**
+    - Semua Petugas dapat melihat seluruh laporan sesuai PRD: **PASS**
+    - Badge "Ditugaskan kepada Anda": **PASS**
+    - Badge "Ditugaskan kepada [Nama Petugas]": **PASS**
+    - Badge "Belum Ditugaskan": **PASS**
+    - Perubahan penugasan tercermin setelah refresh: **PASS**
+    - Laporan belum ditugaskan terlihat bersama: **PASS**
+  - **C. Detail Laporan:**
+    - Data pelapor, fasilitas, foto, riwayat, dan catatan: **PASS**
+    - Detail laporan Petugas lain dapat dibuka: **PASS**
+    - ID tidak valid ditangani dengan benar: **PASS**
+  - **D. Verifikasi:**
+    - Form hanya tersedia untuk Petugas yang berhak: **PASS**
+    - Bug "ID laporan tidak valid" sudah diperbaiki: **PASS**
+    - Flash dan redirect: **PASS**
+    - Transisi Menunggu → Diverifikasi: **PASS**
+    - Riwayat tercatat dan tidak terjadi perubahan ganda setelah refresh: **PASS**
+  - **E. Penolakan:**
+    - Alasan kosong atau spasi ditolak: **PASS**
+    - Alasan valid diterima: **PASS**
+    - Transisi Menunggu → Ditolak: **PASS**
+    - Alasan dan riwayat tersimpan: **PASS**
+  - **F. Hak Aksi dan Transisi:**
+    - Petugas lain tidak dapat memverifikasi atau menolak: **PASS**
+    - Petugas penerima penugasan dapat memproses: **PASS**
+    - Laporan unassigned dapat diproses kedua Petugas: **PASS**
+    - Status non-Menunggu tidak dapat diproses ulang: **PASS**
+    - ID manipulatif ditolak: **PASS**
+    - Double submit ditangani: **PASS**
+  - **G. Keamanan:**
+    - POST tanpa CSRF dan CSRF palsu ditolak: **PASS**
+    - Akses tanpa login ditolak: **PASS**
+    - Mahasiswa dan Admin ditolak dari halaman Petugas: **PASS**
+    - POST manipulatif tidak mengubah data: **PASS**
+  - **H. Regresi:**
+    - Admin override status: **PASS**
+    - Admin assign/unassign Petugas: **PASS**
+    - Mahasiswa riwayat dan detail: **PASS**
+    - Foto bukti Mahasiswa: **PASS**
+    - Dashboard Statistik Mahasiswa: **PASS**
 
 ## B. Sedang Dikerjakan
 
@@ -295,7 +345,7 @@ Dokumen ini mencatat perkembangan implementasi fitur SIPERUSAK.
 - [x] Dashboard statistik dinamis — **selesai pada tahap implementasi** (pengujian otomatis lulus, lihat bagian A); pengujian browser manual XAMPP masih **pending**.
 
 ### Modul Petugas
-- [x] Verifikasi laporan (Menunggu → Diverifikasi/Ditolak) — **selesai pada tahap implementasi** (pengujian otomatis lulus, lihat bagian A); pengujian browser manual XAMPP masih **pending**.
+- [x] Verifikasi laporan (Menunggu → Diverifikasi/Ditolak) — **selesai; pengujian otomatis lulus dan pengujian browser manual XAMPP dikonfirmasi pengguna PASS** (lihat bagian A).
 - [ ] Update status laporan (Diproses/Selesai).
 - [ ] Manajemen barang fasilitas (`FacilityItemModel`).
 - [ ] Assign petugas.
@@ -314,5 +364,5 @@ Dokumen ini mencatat perkembangan implementasi fitur SIPERUSAK.
 6. CRUD Barang Fasilitas (Create & Update) - **Selesai** (dengan pagination, alignment, dan responsivitas).
 7. Modul Mahasiswa — integrasi data real, Uploader foto bukti, dan pengiriman laporan end-to-end - **Selesai** (termasuk pengujian browser XAMPP yang dikonfirmasi pengguna).
 8. Dashboard Statistik Dinamis Mahasiswa (kartu statistik) - **Selesai** pada tahap implementasi (pengujian otomatis lulus; pengujian browser manual masih pending).
-9. Modul Petugas — verifikasi laporan (Menunggu → Diverifikasi/Ditolak) - **Selesai** pada tahap implementasi (pengujian otomatis lulus; pengujian browser manual pending).
-10. Sisa Modul Petugas (update status Diproses/Selesai, manajemen barang), endpoint JSON API, dan pengujian End-to-End - **Belum**.
+9. Modul Petugas — verifikasi laporan (Menunggu → Diverifikasi/Ditolak) - **Selesai** (implementasi, pengujian otomatis lulus, dan pengujian browser manual XAMPP dikonfirmasi pengguna PASS).
+10. Sisa Modul Petugas (update status Diproses/Selesai, manajemen barang fasilitas, Assign Petugas sebagai fitur tersendiri), endpoint JSON API, dan pengujian End-to-End - **Belum**.
