@@ -855,24 +855,34 @@ summary.acc-header-nested:hover {
    (Admin data-barang memakai .filter-grid; halaman lain memakai
    form.filters langsung, bukan anak .filters).
    ------------------------------------------------------------------ */
-/* Jarak search ↔ chip kategori = 11px (irama yang didokumentasikan).
-   Scoped HANYA ke anak langsung form: .chips di dalam .filter-status
-   (baris Status) tidak boleh mewarisi margin ini — margin-top ganda pada
-   chips baris status menggeser align-items:center .filter-status sehingga
-   label tidak sejajar dengan pusat chip (terukur 5.5px) dan jarak
-   antar-baris menjadi 22px. */
-body[data-page="data-barang"] .filters > form > .chips { margin-top: 11px; }
+/* Baris filter Data Barang Petugas: chip kategori (kiri) + chip status
+   (kanan) dalam satu baris. Wrap bila tidak muat tanpa scroll horizontal;
+   status tetap rata kanan, pemisah vertikal tipis memakai token border. */
+body[data-page="data-barang"] .filters > form { width: 100%; }
+body[data-page="data-barang"] .filters > form > .filter-row {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: var(--space-sm);
+  margin-top: 11px;
+}
+body[data-page="data-barang"] .filters > form > .filter-row > .filter-status {
+  display: flex;
+  align-items: center;
+  margin-left: auto;
+  padding-left: var(--space-md);
+  border-left: 1px solid var(--border);
+}
 
-/* Filter status (Semua/Aktif/Nonaktif) pada daftar Data Barang Petugas —
-   baris chip status di bawah chip kategori dengan irama jarak yang sama.
-   Label memakai token t-label-sm (12/16/600) + warna --text-secondary —
-   identik dengan tipografi & teks chip kondisi normal (.chip), bukan
-   --text-muted yang membuat label tampak lebih pucat/lebih tipis, dan bukan
-   --on-primary (chip aktif). Ditarik 6px (lebih rapat dari jarak antar-chip
-   8px) agar kelompok terbaca sebagai satu kesatuan; hierarki terjaga karena
-   label tetap teks polos tanpa latar/border pil. */
-body[data-page="data-barang"] .filters > form .filter-status { display: flex; align-items: center; gap: 6px; margin-top: 11px; }
-body[data-page="data-barang"] .filters > form .filter-status > .t-label-sm { flex: none; white-space: nowrap; color: var(--text-secondary); }
+/* Mobile: status turun ke baris sendiri, rata kiri, pemisah disembunyikan. */
+@media (max-width: 767px) {
+  body[data-page="data-barang"] .filters > form > .filter-row > .filter-status {
+    flex-basis: 100%;
+    margin-left: 0;
+    padding-left: 0;
+    border-left: 0;
+  }
+}
 
 /* Edit Barang Petugas: baris aksi memakai kelas ganda .form-actions.split —
    .split (grid, kolom 1fr+340px) menimpa display:flex sehingga grup
