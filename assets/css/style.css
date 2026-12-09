@@ -857,7 +857,7 @@ summary.acc-header-nested:hover {
    ------------------------------------------------------------------ */
 /* Baris filter Data Barang Petugas: chip kategori (kiri) + chip status
    (kanan) dalam satu baris. Wrap bila tidak muat tanpa scroll horizontal;
-   status tetap rata kanan, pemisah vertikal tipis memakai token border. */
+   status tetap rata kanan. */
 body[data-page="data-barang"] .filters > form { width: 100%; }
 body[data-page="data-barang"] .filters > form > .filter-row {
   display: flex;
@@ -870,17 +870,13 @@ body[data-page="data-barang"] .filters > form > .filter-row > .filter-status {
   display: flex;
   align-items: center;
   margin-left: auto;
-  padding-left: var(--space-md);
-  border-left: 1px solid var(--border);
 }
 
-/* Mobile: status turun ke baris sendiri, rata kiri, pemisah disembunyikan. */
+/* Mobile: status turun ke baris sendiri, rata kiri. */
 @media (max-width: 767px) {
   body[data-page="data-barang"] .filters > form > .filter-row > .filter-status {
     flex-basis: 100%;
     margin-left: 0;
-    padding-left: 0;
-    border-left: 0;
   }
 }
 
