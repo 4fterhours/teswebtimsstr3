@@ -2,8 +2,6 @@
 declare(strict_types=1);
 
 require_once __DIR__ . '/../../app/core/Auth.php';
-require_once __DIR__ . '/../../app/models/FacilityItemModel.php';
-require_once __DIR__ . '/../../app/models/MasterDataModel.php';
 require_once __DIR__ . '/../../app/controllers/PetugasController.php';
 
 $currentUser = Auth::guard(['Petugas']);
@@ -15,56 +13,17 @@ if (($_SERVER['REQUEST_METHOD'] ?? 'GET') === 'POST') {
     (new PetugasController())->handle();
 }
 
-// Parameter pencarian & filter — server-side agar dipertahankan saat
-// berpindah halaman (pola pages/petugas/daftar-laporan.php).
-$rawSearch = $_GET['q'] ?? '';
-$search = is_string($rawSearch) ? trim($rawSearch) : '';
-
-$masterModel = new MasterDataModel();
-$categories = $masterModel->allCategories(true);
-
-// kategori = id_kategori aktif; nilai asing diabaikan (kembali ke Semua).
-$rawKategori = $_GET['kategori'] ?? '';
-$kategoriId = 0;
-if (is_string($rawKategori) && preg_match('/^[1-9][0-9]*$/', $rawKategori)) {
-    $candidate = (int) $rawKategori;
-    foreach ($categories as $category) {
-        if ((int) ($category['id_kategori'] ?? 0) === $candidate) {
-            $kategoriId = $candidate;
-            break;
-        }
-    }
-}
-
-$itemModel = new FacilityItemModel();
-$limit = 10;
-
-// Daftar pengelolaan hanya menampilkan barang aktif; penonaktifan
-// (PRD §6.4) mengeluarkan barang dari daftar tanpa penghapusan permanen.
-$filters = ['status_aktif' => 1];
-if ($search !== '') {
-    $filters['search'] = $search;
-}
-if ($kategoriId > 0) {
-    $filters['id_kategori'] = $kategoriId;
-}
-
-$totalItems = $itemModel->countAll($filters);
-$totalPages = max(1, (int) ceil($totalItems / $limit));
-
-$pageRaw = $_GET['page'] ?? '1';
-$page = 1;
-if (is_string($pageRaw) && preg_match('/^[1-9][0-9]*$/', $pageRaw)) {
-    $page = (int) $pageRaw;
-}
-if ($page > $totalPages) {
-    $page = $totalPages;
-}
-
-$items = $itemModel->all(array_merge($filters, [
-    'limit'  => $limit,
-    'offset' => ($page - 1) * $limit,
-]));
+// Pemisahan MVC: pembacaan parameter, validasi, pengambilan data, dan
+// perhitungan pagination sepenuhnya di PetugasController::getDataBarang();
+// view hanya menerima variabel siap tampil.
+$data = PetugasController::getDataBarang();
+$search = $data['search'];
+$kategoriId = $data['kategori_id'];
+$page = $data['page'];
+$totalPages = $data['total_pages'];
+$totalItems = $data['total'];
+$items = $data['items'];
+$categories = $data['categories'];
 
 $flashes = Helper::allFlash();
 

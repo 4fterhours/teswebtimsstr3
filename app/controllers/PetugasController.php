@@ -7,6 +7,7 @@ require_once __DIR__ . '/../core/Helper.php';
 require_once __DIR__ . '/../core/Auth.php';
 require_once __DIR__ . '/../models/ReportModel.php';
 require_once __DIR__ . '/../models/FacilityItemModel.php';
+require_once __DIR__ . '/../models/MasterDataModel.php';
 
 /**
  * Handler aksi POST Modul Petugas untuk verifikasi laporan & manajemen barang.
@@ -66,6 +67,92 @@ final class PetugasController
             'stats_summary'  => $reportModel->statsSummary(),
             'latest_reports' => $reportModel->latest(5),
             'barang_count'   => $itemModel->countAll(),
+        ];
+    }
+
+    /**
+     * Data halaman Data Barang Petugas (PRD §6.4) — siap tampil untuk view.
+     *
+     * Pemisahan MVC: pembacaan parameter (q/kategori/page), validasi,
+     * pengambilan model, dan perhitungan pagination sepenuhnya di sini;
+     * view `pages/petugas/data-barang.php` hanya menampilkan. Daftar hanya
+     * memuat barang aktif (status_aktif = 1) — penonaktifan mengeluarkan
+     * barang dari daftar tanpa penghapusan permanen. Pencarian dan filter
+     * kategori dipertahankan pada hasil sehingga tautan pager membawa
+     * parameter yang sama saat berpindah halaman.
+     *
+     * Parameter model opsional hanya sebagai seam injeksi untuk harness
+     * uji CLI (tanpa koneksi MySQL); production memakai default.
+     *
+     * @return array{
+     *     items: array<int, array<string, mixed>>,
+     *     categories: array<int, array<string, mixed>>,
+     *     search: string,
+     *     kategori_id: int,
+     *     page: int,
+     *     total: int,
+     *     total_pages: int
+     * }
+     */
+    public static function getDataBarang(
+        ?FacilityItemModel $itemModel = null,
+        ?MasterDataModel $masterModel = null
+    ): array {
+        $rawSearch = $_GET['q'] ?? '';
+        $search = is_string($rawSearch) ? trim($rawSearch) : '';
+
+        $masterModel = $masterModel ?? new MasterDataModel();
+        $categories = $masterModel->allCategories(true);
+
+        // kategori = id_kategori aktif; nilai asing diabaikan (kembali ke Semua).
+        $rawKategori = $_GET['kategori'] ?? '';
+        $kategoriId = 0;
+        if (is_string($rawKategori) && preg_match('/^[1-9][0-9]*$/', $rawKategori)) {
+            $candidate = (int) $rawKategori;
+            foreach ($categories as $category) {
+                if ((int) ($category['id_kategori'] ?? 0) === $candidate) {
+                    $kategoriId = $candidate;
+                    break;
+                }
+            }
+        }
+
+        $itemModel = $itemModel ?? new FacilityItemModel();
+        $limit = 10;
+
+        $filters = ['status_aktif' => 1];
+        if ($search !== '') {
+            $filters['search'] = $search;
+        }
+        if ($kategoriId > 0) {
+            $filters['id_kategori'] = $kategoriId;
+        }
+
+        $total = $itemModel->countAll($filters);
+        $totalPages = max(1, (int) ceil($total / $limit));
+
+        $pageRaw = $_GET['page'] ?? '1';
+        $page = 1;
+        if (is_string($pageRaw) && preg_match('/^[1-9][0-9]*$/', $pageRaw)) {
+            $page = (int) $pageRaw;
+        }
+        if ($page > $totalPages) {
+            $page = $totalPages;
+        }
+
+        $list = $itemModel->all(array_merge($filters, [
+            'limit'  => $limit,
+            'offset' => ($page - 1) * $limit,
+        ]));
+
+        return [
+            'items'       => $list,
+            'categories'  => $categories,
+            'search'      => $search,
+            'kategori_id' => $kategoriId,
+            'page'        => $page,
+            'total'       => $total,
+            'total_pages' => $totalPages,
         ];
     }
 
