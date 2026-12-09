@@ -855,7 +855,13 @@ summary.acc-header-nested:hover {
    (Admin data-barang memakai .filter-grid; halaman lain memakai
    form.filters langsung, bukan anak .filters).
    ------------------------------------------------------------------ */
-body[data-page="data-barang"] .filters > form .chips { margin-top: 11px; }
+/* Jarak search ↔ chip kategori = 11px (irama yang didokumentasikan).
+   Scoped HANYA ke anak langsung form: .chips di dalam .filter-status
+   (baris Status) tidak boleh mewarisi margin ini — margin-top ganda pada
+   chips baris status menggeser align-items:center .filter-status sehingga
+   label tidak sejajar dengan pusat chip (terukur 5.5px) dan jarak
+   antar-baris menjadi 22px. */
+body[data-page="data-barang"] .filters > form > .chips { margin-top: 11px; }
 
 /* Filter status (Semua/Aktif/Nonaktif) pada daftar Data Barang Petugas —
    baris chip status di bawah chip kategori dengan irama jarak yang sama.
