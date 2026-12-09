@@ -2,8 +2,82 @@
 declare(strict_types=1);
 
 require_once __DIR__ . '/../../app/core/Auth.php';
+require_once __DIR__ . '/../../app/models/FacilityItemModel.php';
+require_once __DIR__ . '/../../app/models/MasterDataModel.php';
+require_once __DIR__ . '/../../app/controllers/PetugasController.php';
 
 $currentUser = Auth::guard(['Petugas']);
+
+// Tangani POST (Nonaktifkan barang) sebelum render — pola sama dengan
+// pages/petugas/detail-laporan.php; handle() selalu berakhir dengan
+// redirect (exit).
+if (($_SERVER['REQUEST_METHOD'] ?? 'GET') === 'POST') {
+    (new PetugasController())->handle();
+}
+
+// Parameter pencarian & filter — server-side agar dipertahankan saat
+// berpindah halaman (pola pages/petugas/daftar-laporan.php).
+$rawSearch = $_GET['q'] ?? '';
+$search = is_string($rawSearch) ? trim($rawSearch) : '';
+
+$masterModel = new MasterDataModel();
+$categories = $masterModel->allCategories(true);
+
+// kategori = id_kategori aktif; nilai asing diabaikan (kembali ke Semua).
+$rawKategori = $_GET['kategori'] ?? '';
+$kategoriId = 0;
+if (is_string($rawKategori) && preg_match('/^[1-9][0-9]*$/', $rawKategori)) {
+    $candidate = (int) $rawKategori;
+    foreach ($categories as $category) {
+        if ((int) ($category['id_kategori'] ?? 0) === $candidate) {
+            $kategoriId = $candidate;
+            break;
+        }
+    }
+}
+
+$itemModel = new FacilityItemModel();
+$limit = 10;
+
+// Daftar pengelolaan hanya menampilkan barang aktif; penonaktifan
+// (PRD §6.4) mengeluarkan barang dari daftar tanpa penghapusan permanen.
+$filters = ['status_aktif' => 1];
+if ($search !== '') {
+    $filters['search'] = $search;
+}
+if ($kategoriId > 0) {
+    $filters['id_kategori'] = $kategoriId;
+}
+
+$totalItems = $itemModel->countAll($filters);
+$totalPages = max(1, (int) ceil($totalItems / $limit));
+
+$pageRaw = $_GET['page'] ?? '1';
+$page = 1;
+if (is_string($pageRaw) && preg_match('/^[1-9][0-9]*$/', $pageRaw)) {
+    $page = (int) $pageRaw;
+}
+if ($page > $totalPages) {
+    $page = $totalPages;
+}
+
+$items = $itemModel->all(array_merge($filters, [
+    'limit'  => $limit,
+    'offset' => ($page - 1) * $limit,
+]));
+
+$flashes = Helper::allFlash();
+
+$kondisiMap = [
+    KONDISI_BAIK   => 'Baik',
+    KONDISI_RINGAN => 'Rusak Ringan',
+    KONDISI_BERAT  => 'Rusak Berat',
+];
+
+$emptyMessage = ($search === '' && $kategoriId === 0)
+    ? 'Belum ada data barang.'
+    : 'Tidak ada data yang cocok dengan pencarian Anda.';
+
 $pageTitle = 'Data Barang';
 $activeMenu = 'data-barang';
 ?>
@@ -30,18 +104,71 @@ $activeMenu = 'data-barang';
       <div class="titles"><h1 class="t-display-m">Data Barang</h1><p class="secondary">Kelola identitas, lokasi penempatan, dan kondisi barang fasilitas.</p></div>
       <div class="actions"><a class="btn btn-primary" href="tambah-barang.php" ><span class="material-symbols-rounded" aria-hidden="true">add</span>Tambah Barang</a></div>
     </div>
-<div data-filter-scope class="stack">
-<div class="filters"><div class="searchbox"><span class="material-symbols-rounded" aria-hidden="true">search</span><input class="input" type="search" data-search placeholder="Cari kode atau nama barang" aria-label="Cari kode atau nama barang"></div><div class="chips"><button type="button" class="chip active" data-chip="Semua" aria-pressed="true">Semua</button><button type="button" class="chip" data-chip="Elektronik" aria-pressed="false">Elektronik</button><button type="button" class="chip" data-chip="Perabot" aria-pressed="false">Perabot</button><button type="button" class="chip" data-chip="Sanitasi" aria-pressed="false">Sanitasi</button><button type="button" class="chip" data-chip="Jaringan" aria-pressed="false">Jaringan</button></div></div>
+
+    <?php if ($flashes !== []): ?>
+      <div class="stack-sm" style="margin-bottom:16px">
+        <?php foreach ($flashes as $flash): ?>
+          <?php
+            $flashType = in_array(($flash['type'] ?? 'info'), ['success', 'error', 'info'], true) ? $flash['type'] : 'info';
+            $flashStyle = match ($flashType) {
+                'success' => 'background:var(--completed-bg);color:var(--completed-text);border-color:var(--completed-border)',
+                'error'   => 'background:var(--error-bg);color:var(--error-text);border-color:var(--error-border)',
+                default   => 'background:var(--verified-bg);color:var(--verified-text);border-color:var(--verified-border)',
+            };
+            $flashIcon = match ($flashType) {
+                'success' => 'check_circle',
+                'error'   => 'error',
+                default   => 'info',
+            };
+          ?>
+          <div class="note" role="alert" style="<?= $flashStyle ?>">
+            <span class="material-symbols-rounded" aria-hidden="true"><?= $flashIcon ?></span>
+            <span><?= Helper::e($flash['message'] ?? '') ?></span>
+          </div>
+        <?php endforeach; ?>
+      </div>
+    <?php endif; ?>
+
+<div class="stack">
+<div class="filters"><form method="GET"><div class="searchbox"><span class="material-symbols-rounded" aria-hidden="true">search</span><input class="input" type="search" name="q" placeholder="Cari kode atau nama barang" aria-label="Cari kode atau nama barang" value="<?= Helper::e($search) ?>"></div><div class="chips"><input type="hidden" name="kategori" value="<?= $kategoriId > 0 ? (string) $kategoriId : '' ?>"><button type="button" class="chip<?= $kategoriId === 0 ? ' active' : '' ?>" onclick="this.form.kategori.value='';this.form.submit();" aria-pressed="<?= $kategoriId === 0 ? 'true' : 'false' ?>">Semua</button><?php foreach ($categories as $category): $cid = (int) $category['id_kategori']; $isActiveChip = ($kategoriId === $cid); ?><button type="button" class="chip<?= $isActiveChip ? ' active' : '' ?>" onclick="this.form.kategori.value='<?= $cid ?>';this.form.submit();" aria-pressed="<?= $isActiveChip ? 'true' : 'false' ?>"><?= Helper::e((string) ($category['nama_kategori'] ?? '')) ?></button><?php endforeach; ?></div></form></div>
 <div class="card flush"><div class="table-wrap"><table id="tbl-barang" style="min-width:820px"><thead><tr><th scope='col'>Kode</th><th scope='col'>Jenis Fasilitas</th><th scope='col'>Kategori</th><th scope='col'>Lokasi Penempatan</th><th scope='col'>Kondisi</th><th scope='col'>Aksi</th></tr></thead><tbody>
-<tr data-item data-cat="Elektronik"><td>AC-001</td><td>AC Split 2 PK</td><td>Elektronik</td><td>Gedung A, Ruang 101</td><td><span class="badge sangat-baik"><i></i>Sangat Baik</span></td><td class="actions"><div class="row"><a class="icon-btn" href="edit-barang.php" aria-label="Edit barang" title="Edit barang"><span class="material-symbols-rounded" aria-hidden="true">edit</span></a><button type="button" class="icon-btn" aria-label="Nonaktifkan barang" title="Nonaktifkan barang" data-confirm="Barang AC-001 tidak akan muncul lagi di pilihan laporan mahasiswa." data-confirm-title="Nonaktifkan barang?" data-done="Barang AC-001 dinonaktifkan."><span class="material-symbols-rounded" aria-hidden="true">block</span></button></div></td></tr>
-<tr data-item data-cat="Elektronik"><td>AC-002</td><td>AC Split 2 PK</td><td>Elektronik</td><td>Gedung A, Ruang 201</td><td><span class="badge buruk"><i></i>Buruk</span></td><td class="actions"><div class="row"><a class="icon-btn" href="edit-barang.php" aria-label="Edit barang" title="Edit barang"><span class="material-symbols-rounded" aria-hidden="true">edit</span></a><button type="button" class="icon-btn" aria-label="Nonaktifkan barang" title="Nonaktifkan barang" data-confirm="Barang AC-002 tidak akan muncul lagi di pilihan laporan mahasiswa." data-confirm-title="Nonaktifkan barang?" data-done="Barang AC-002 dinonaktifkan."><span class="material-symbols-rounded" aria-hidden="true">block</span></button></div></td></tr>
-<tr data-item data-cat="Elektronik"><td>PRO-001</td><td>Proyektor Epson EB-X400</td><td>Elektronik</td><td>Gedung B, Ruang Seminar</td><td><span class="badge buruk"><i></i>Buruk</span></td><td class="actions"><div class="row"><a class="icon-btn" href="edit-barang.php" aria-label="Edit barang" title="Edit barang"><span class="material-symbols-rounded" aria-hidden="true">edit</span></a><button type="button" class="icon-btn" aria-label="Nonaktifkan barang" title="Nonaktifkan barang" data-confirm="Barang PRO-001 tidak akan muncul lagi di pilihan laporan mahasiswa." data-confirm-title="Nonaktifkan barang?" data-done="Barang PRO-001 dinonaktifkan."><span class="material-symbols-rounded" aria-hidden="true">block</span></button></div></td></tr>
-<tr data-item data-cat="Elektronik"><td>KOM-001</td><td>Komputer Laboratorium</td><td>Elektronik</td><td>Laboratorium Komputer</td><td><span class="badge baik"><i></i>Baik</span></td><td class="actions"><div class="row"><a class="icon-btn" href="edit-barang.php" aria-label="Edit barang" title="Edit barang"><span class="material-symbols-rounded" aria-hidden="true">edit</span></a><button type="button" class="icon-btn" aria-label="Nonaktifkan barang" title="Nonaktifkan barang" data-confirm="Barang KOM-001 tidak akan muncul lagi di pilihan laporan mahasiswa." data-confirm-title="Nonaktifkan barang?" data-done="Barang KOM-001 dinonaktifkan."><span class="material-symbols-rounded" aria-hidden="true">block</span></button></div></td></tr>
-<tr data-item data-cat="Sanitasi"><td>SAN-006</td><td>Kran Air Wastafel Sensor</td><td>Sanitasi</td><td>Gedung C, Lantai 1</td><td><span class="badge sangat-baik"><i></i>Sangat Baik</span></td><td class="actions"><div class="row"><a class="icon-btn" href="edit-barang.php" aria-label="Edit barang" title="Edit barang"><span class="material-symbols-rounded" aria-hidden="true">edit</span></a><button type="button" class="icon-btn" aria-label="Nonaktifkan barang" title="Nonaktifkan barang" data-confirm="Barang SAN-006 tidak akan muncul lagi di pilihan laporan mahasiswa." data-confirm-title="Nonaktifkan barang?" data-done="Barang SAN-006 dinonaktifkan."><span class="material-symbols-rounded" aria-hidden="true">block</span></button></div></td></tr>
-<tr data-item data-cat="Perabot"><td>PRB-014</td><td>Meja Kuliah Kursi Gandeng</td><td>Perabot</td><td>Gedung A, Ruang 201</td><td><span class="badge cukup"><i></i>Cukup</span></td><td class="actions"><div class="row"><a class="icon-btn" href="edit-barang.php" aria-label="Edit barang" title="Edit barang"><span class="material-symbols-rounded" aria-hidden="true">edit</span></a><button type="button" class="icon-btn" aria-label="Nonaktifkan barang" title="Nonaktifkan barang" data-confirm="Barang PRB-014 tidak akan muncul lagi di pilihan laporan mahasiswa." data-confirm-title="Nonaktifkan barang?" data-done="Barang PRB-014 dinonaktifkan."><span class="material-symbols-rounded" aria-hidden="true">block</span></button></div></td></tr>
-<tr data-item data-cat="Jaringan"><td>JAR-009</td><td>Access Point WiFi Aruba</td><td>Jaringan</td><td>Gedung B, Lantai 2</td><td><span class="badge buruk"><i></i>Buruk</span></td><td class="actions"><div class="row"><a class="icon-btn" href="edit-barang.php" aria-label="Edit barang" title="Edit barang"><span class="material-symbols-rounded" aria-hidden="true">edit</span></a><button type="button" class="icon-btn" aria-label="Nonaktifkan barang" title="Nonaktifkan barang" data-confirm="Barang JAR-009 tidak akan muncul lagi di pilihan laporan mahasiswa." data-confirm-title="Nonaktifkan barang?" data-done="Barang JAR-009 dinonaktifkan."><span class="material-symbols-rounded" aria-hidden="true">block</span></button></div></td></tr>
-<tr class="empty-row" data-empty hidden><td colspan="6">Tidak ada data yang cocok dengan pencarian Anda.</td></tr>
-</tbody></table></div><div class="pager"><span class="t-caption muted">Menampilkan <span data-count>7</span> dari 48 barang</span><div class="pages"><button class="page-btn active" type="button">1</button><button class="page-btn" type="button">2</button><button class="page-btn" type="button">3</button></div></div></div>
+<?php if ($items === []): ?>
+<tr class="empty-row"><td colspan="6"><?= Helper::e($emptyMessage) ?></td></tr>
+<?php else: ?>
+<?php foreach ($items as $item):
+    $idBarang = (int) ($item['id_barang'] ?? 0);
+    $kodeBarang = (string) ($item['kode_barang'] ?? '');
+    $kondisiLabel = $kondisiMap[(string) ($item['kondisi'] ?? '')] ?? '-';
+?>
+<tr>
+<td><?= Helper::e($kodeBarang) ?></td>
+<td><?= Helper::e((string) ($item['nama_fasilitas'] ?? '')) ?></td>
+<td><?= Helper::e((string) ($item['nama_kategori'] ?? '')) ?></td>
+<td><?= Helper::e((string) ($item['gedung'] ?? '')) ?>, <?= Helper::e((string) ($item['nama_ruangan'] ?? '')) ?></td>
+<td><?= Helper::e($kondisiLabel) ?></td>
+<td class="actions"><div class="row"><a class="icon-btn" href="edit-barang.php" aria-label="Edit barang" title="Edit barang"><span class="material-symbols-rounded" aria-hidden="true">edit</span></a><form method="post" action="data-barang.php"><?= Helper::csrfField() ?><input type="hidden" name="action" value="deactivate_item"><input type="hidden" name="id_barang" value="<?= $idBarang ?>"><button type="submit" class="icon-btn" aria-label="Nonaktifkan barang" title="Nonaktifkan barang" data-confirm="Barang <?= Helper::e($kodeBarang) ?> tidak akan muncul lagi di pilihan laporan mahasiswa." data-confirm-title="Nonaktifkan barang?"><span class="material-symbols-rounded" aria-hidden="true">block</span></button></form></div></td>
+</tr>
+<?php endforeach; ?>
+<?php endif; ?>
+</tbody></table></div><div class="pager"><span class="t-caption muted">Menampilkan <?= count($items) ?> dari <?= number_format($totalItems, 0, ',', '.') ?> barang</span><div class="pages">
+<?php
+for ($i = 1; $i <= $totalPages; $i++):
+    $linkParams = [];
+    if ($search !== '') {
+        $linkParams['q'] = $search;
+    }
+    if ($kategoriId > 0) {
+        $linkParams['kategori'] = $kategoriId;
+    }
+    if ($i > 1) {
+        $linkParams['page'] = $i;
+    }
+
+    $isActivePage = ($page === $i);
+?>
+<a href="?<?= Helper::e(http_build_query($linkParams)) ?>" class="page-btn<?= $isActivePage ? ' active' : '' ?>"><?= $i ?></a>
+<?php endfor; ?>
+</div></div></div>
 </div>
   </main>
 </div>

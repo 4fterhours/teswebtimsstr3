@@ -9,11 +9,12 @@ require_once __DIR__ . '/../models/ReportModel.php';
 require_once __DIR__ . '/../models/FacilityItemModel.php';
 
 /**
- * Handler aksi POST Modul Petugas untuk verifikasi laporan.
+ * Handler aksi POST Modul Petugas untuk verifikasi laporan & manajemen barang.
  *
- * Dua aksi:
- * - verify_report : Menunggu → Diverifikasi (catatan opsional).
- * - reject_report : Menunggu → Ditolak (alasan wajib, sesuai PRD §6.6).
+ * Tiga aksi:
+ * - verify_report   : Menunggu → Diverifikasi (catatan opsional).
+ * - reject_report   : Menunggu → Ditolak (alasan wajib, sesuai PRD §6.6).
+ * - deactivate_item : nonaktifkan barang (PRD §6.4 — tanpa hapus permanen).
  *
  * Ketentuan akses:
  * - Hanya role Petugas (Auth::guard).
@@ -30,11 +31,16 @@ final class PetugasController
 {
     private ReportModel $reports;
 
+    private ?FacilityItemModel $items;
+
     private string $redirectTarget = '/pages/petugas/daftar-laporan.php';
 
-    public function __construct(?ReportModel $reports = null)
+    public function __construct(?ReportModel $reports = null, ?FacilityItemModel $items = null)
     {
         $this->reports = $reports ?? new ReportModel();
+        // Nullable: model barang dibuat lazy agar tidak membuka koneksi
+        // saat hanya aksi laporan yang dipakai (mis. pada harness uji CLI).
+        $this->items = $items;
     }
 
     /**
@@ -64,7 +70,7 @@ final class PetugasController
     }
 
     /**
-     * Dispatch aksi POST Modul Petugas (verifikasi laporan).
+     * Dispatch aksi POST Modul Petugas (verifikasi laporan & manajemen barang).
      */
     public function handle(): void
     {
@@ -74,6 +80,14 @@ final class PetugasController
 
         Auth::guard([ROLE_PETUGAS]);
 
+        // Tujuan redirect ditentukan lebih dulu dari aksi sehingga kegagalan
+        // sebelum dispatch (post_max_size / CSRF) tetap kembali ke halaman
+        // asal permintaan — aksi barang berakhir di data-barang.php.
+        $action = (string) ($_POST['action'] ?? '');
+        $this->redirectTarget = $action === 'deactivate_item'
+            ? '/pages/petugas/data-barang.php'
+            : '/pages/petugas/daftar-laporan.php';
+
         // post_max_size terlampaui: PHP mengosongkan $_POST.
         $contentLength = (int) ($_SERVER['CONTENT_LENGTH'] ?? 0);
         if ($_POST === [] && $contentLength > 0) {
@@ -82,16 +96,14 @@ final class PetugasController
                 'Ukuran data yang dikirim melebihi batas server. Silakan coba lagi.',
                 'error'
             );
-            Helper::redirect('/pages/petugas/daftar-laporan.php');
+            Helper::redirect($this->redirectTarget);
         }
 
         $csrfToken = $_POST['csrf_token'] ?? null;
         if (!is_string($csrfToken) || !Helper::verifyCsrf($csrfToken)) {
             Helper::flash('error', 'Sesi formulir kedaluwarsa. Muat ulang halaman lalu coba lagi.', 'error');
-            Helper::redirect('/pages/petugas/daftar-laporan.php');
+            Helper::redirect($this->redirectTarget);
         }
-
-        $action = (string) ($_POST['action'] ?? '');
 
         try {
             $user = Auth::user() ?? throw new RuntimeException('Sesi Anda tidak valid. Silakan masuk kembali.');
@@ -99,6 +111,7 @@ final class PetugasController
             match ($action) {
                 'verify_report' => $this->verifyReport($user),
                 'reject_report' => $this->rejectReport($user),
+                'deactivate_item' => $this->deactivateItem(),
                 default => throw new InvalidArgumentException('Aksi tidak dikenal.'),
             };
         } catch (PDOException $exception) {
@@ -179,6 +192,44 @@ final class PetugasController
             'Laporan ' . (string) ($report['kode_laporan'] ?? '') . ' ditolak.',
             'success'
         );
+    }
+
+    /**
+     * Menonaktifkan barang (PRD §6.4): status_aktif → 0 tanpa penghapusan
+     * permanen agar riwayat laporan tetap terjaga. Barang yang sudah
+     * nonaktif ditangani idempoten (info, tanpa perubahan).
+     *
+     * @throws InvalidArgumentException|RuntimeException
+     */
+    private function deactivateItem(): void
+    {
+        $rawId = $_POST['id_barang'] ?? '';
+        $idBarang = filter_var($rawId, FILTER_VALIDATE_INT, ['options' => ['min_range' => 1]]);
+
+        if ($idBarang === false || $idBarang === null) {
+            throw new InvalidArgumentException('ID barang tidak valid.');
+        }
+        $idBarang = (int) $idBarang;
+
+        $items = $this->items ?? new FacilityItemModel();
+        $item = $items->find($idBarang);
+
+        if ($item === null) {
+            throw new RuntimeException('Barang tidak ditemukan.');
+        }
+
+        $kode = (string) ($item['kode_barang'] ?? '');
+
+        if ((int) ($item['status_aktif'] ?? 1) === 0) {
+            Helper::flash('info', 'Barang ' . $kode . ' sudah nonaktif.', 'info');
+            return;
+        }
+
+        if (!$items->setStatus($idBarang, false)) {
+            throw new RuntimeException('Status barang gagal diperbarui.');
+        }
+
+        Helper::flash('success', 'Barang ' . $kode . ' berhasil dinonaktifkan.', 'success');
     }
 
     /**
