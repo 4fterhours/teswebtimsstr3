@@ -79,7 +79,7 @@ $flashes = Helper::allFlash();
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title><?= Helper::e($pageTitle) ?> | SIPERUSAK</title>
+<title><?= Helper::e($pageTitle) ?> | <?= APP_NAME ?></title>
 <meta name="description" content="Daftar semua barang fasilitas kampus untuk data pemantauan administrasi.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>

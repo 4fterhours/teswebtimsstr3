@@ -1,8 +1,8 @@
 <?php
 /*
- * SIPERUSAK - Topbar Partials
+ * SIGAP - Topbar Partials
  */
-$title = $pageTitle ?? 'SIPERUSAK';
+$title = $pageTitle ?? APP_NAME;
 $role = $_SESSION['nama_role'] ?? '';
 $nama = $_SESSION['nama'] ?? 'User';
 $inisial = substr($nama, 0, 1);

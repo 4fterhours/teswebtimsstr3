@@ -14,8 +14,8 @@ $flashes = Helper::allFlash();
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Daftar Mahasiswa | SIPERUSAK</title>
-<meta name="description" content="SIPERUSAK: portal pelaporan kerusakan fasilitas kampus.">
+<title>Daftar Mahasiswa | <?= APP_NAME ?></title>
+<meta name="description" content="<?= APP_NAME ?>: portal pelaporan kerusakan fasilitas kampus.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
@@ -24,7 +24,7 @@ $flashes = Helper::allFlash();
 </head>
 <body data-page="register" data-base="../../">
 <header class="pub-header">
-<a class="brand" href="../../index.php" style="padding:0"><span class="icon-box sm"><span class="material-symbols-rounded " aria-hidden="true">apartment</span></span><div><div class="brand-name">SIPERUSAK</div><div class="t-caption muted">Portal Fasilitas Kampus</div></div></a>
+<a class="brand" href="../../index.php" style="padding:0"><span class="icon-box sm"><span class="material-symbols-rounded " aria-hidden="true">apartment</span></span><div><div class="brand-name"><?= APP_NAME ?></div><div class="t-caption muted">Portal Fasilitas Kampus</div></div></a>
 <div class="pub-actions"><a class="btn btn-secondary" href="../../index.php"><span class="material-symbols-rounded " aria-hidden="true">arrow_back</span>Kembali ke Beranda</a></div></header>
 <main class="auth-body">
 <div class="auth-card">

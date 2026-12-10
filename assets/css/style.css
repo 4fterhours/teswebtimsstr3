@@ -900,3 +900,57 @@ body[data-page="data-barang"] .filters > form > .filter-row > .filter-status {
    Kembalikan flex + space-between khusus di halaman ini (satu-satunya
    pemakai .form-actions.split; tamb-barang tidak memakainya). */
 body[data-page="form-barang"] .form-actions.split { display: flex; }
+
+/* ==========================================================
+   Floating Action Button (Phone FAB)
+   ========================================================== */
+.fab-phone {
+  position: fixed;
+  bottom: var(--space-xl);
+  right: var(--space-xl);
+  z-index: 1000;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 56px;
+  height: 56px;
+  border-radius: var(--radius-full);
+  background: var(--primary);
+  color: var(--on-primary);
+  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.15), 0 2px 4px rgba(0, 0, 0, 0.1);
+  text-decoration: none;
+  transition: transform 0.2s ease, box-shadow 0.2s ease, background 0.2s ease;
+}
+.fab-phone:hover,
+.fab-phone:focus {
+  transform: scale(1.05);
+  box-shadow: 0 6px 16px rgba(0, 0, 0, 0.2), 0 4px 8px rgba(0, 0, 0, 0.15);
+  background: var(--primary-container);
+  outline: none;
+}
+.fab-phone:focus-visible {
+  outline: 3px solid var(--primary);
+  outline-offset: 3px;
+}
+.fab-phone .material-symbols-rounded {
+  font-size: 28px;
+  line-height: 1;
+}
+.fab-phone[aria-disabled="true"],
+.fab-phone.disabled {
+  opacity: 0.5;
+  pointer-events: none;
+  transform: none;
+  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.15);
+}
+@media (max-width: 599px) {
+  .fab-phone {
+    bottom: var(--space-md);
+    right: var(--space-md);
+    width: 48px;
+    height: 48px;
+  }
+  .fab-phone .material-symbols-rounded {
+    font-size: 24px;
+  }
+}

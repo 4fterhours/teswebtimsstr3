@@ -256,29 +256,44 @@ final class Auth
     {
         $user = self::user();
 
-        if ($user === null) {
-            return '';
-        }
-
-        $payload = [
-            'id_user'   => (int) ($user['id_user'] ?? 0),
-            'nama'      => (string) ($user['nama'] ?? ''),
-            'nim_nip'   => (string) ($user['nim_nip'] ?? ''),
-            'email'     => (string) ($user['email'] ?? ''),
-            'nama_role' => (string) ($user['nama_role'] ?? ''),
+        $configPayload = [
+            'contactPhone' => defined('CONTACT_PHONE') ? CONTACT_PHONE : '',
+            'contactEmail' => defined('CONTACT_EMAIL') ? CONTACT_EMAIL : '',
         ];
 
-        $json = json_encode(
-            $payload,
+        $configJson = json_encode(
+            $configPayload,
             JSON_HEX_TAG | JSON_HEX_AMP | JSON_HEX_APOS | JSON_HEX_QUOT
             | JSON_UNESCAPED_UNICODE | JSON_INVALID_UTF8_SUBSTITUTE
         );
 
-        if ($json === false) {
+        if ($configJson === false) {
             return '';
         }
 
-        return '<script>window.CURRENT_USER = ' . $json . ';</script>';
+        $scripts = '<script>window.APP_CONFIG = ' . $configJson . ';</script>';
+
+        if ($user !== null) {
+            $userPayload = [
+                'id_user'   => (int) ($user['id_user'] ?? 0),
+                'nama'      => (string) ($user['nama'] ?? ''),
+                'nim_nip'   => (string) ($user['nim_nip'] ?? ''),
+                'email'     => (string) ($user['email'] ?? ''),
+                'nama_role' => (string) ($user['nama_role'] ?? ''),
+            ];
+
+            $userJson = json_encode(
+                $userPayload,
+                JSON_HEX_TAG | JSON_HEX_AMP | JSON_HEX_APOS | JSON_HEX_QUOT
+                | JSON_UNESCAPED_UNICODE | JSON_INVALID_UTF8_SUBSTITUTE
+            );
+
+            if ($userJson !== false) {
+                $scripts .= '<script>window.CURRENT_USER = ' . $userJson . ';</script>';
+            }
+        }
+
+        return $scripts;
     }
 
     /**

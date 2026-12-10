@@ -1,10 +1,34 @@
-/* SIPERUSAK - interaksi sisi klien (terintegrasi PHP) */
+/* SIGAP - interaksi sisi klien (terintegrasi PHP) */
 (function () {
   "use strict";
 
   const $ = (s, r = document) => r.querySelector(s);
   const $$ = (s, r = document) => Array.from(r.querySelectorAll(s));
   const base = document.body.dataset.base || "";
+
+  /* ---------- Floating Phone Button (FAB) ---------- */
+  function injectPhoneFab() {
+    const phone = (window.APP_CONFIG?.contactPhone) || "";
+    if (!phone) return;
+    if ($(".fab-phone")) return;
+    const page = document.body.dataset.page || "";
+    const showPages = ["beranda", "dashboard"];
+    const isTargetPage = showPages.some((p) => page === p || page.startsWith(p + "-"));
+    if (!isTargetPage) return;
+    const a = document.createElement("a");
+    a.className = "fab-phone";
+    a.href = "tel:" + phone;
+    a.setAttribute("aria-label", "Hubungi petugas: " + phone);
+    a.setAttribute("role", "button");
+    a.setAttribute("tabindex", "0");
+    a.innerHTML = '<span class="material-symbols-rounded" aria-hidden="true">phone</span>';
+    document.body.appendChild(a);
+  }
+  if (document.readyState === "loading") {
+    document.addEventListener("DOMContentLoaded", injectPhoneFab);
+  } else {
+    injectPhoneFab();
+  }
 
   /* ---------- Toast ---------- */
   function toast(message, type) {

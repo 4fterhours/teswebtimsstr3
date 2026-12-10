@@ -1,6 +1,6 @@
 <?php
 /*
- * SIPERUSAK - Sidebar Partials
+ * SIGAP - Sidebar Partials
  */
 $active = $activeMenu ?? '';
 $role = $_SESSION['nama_role'] ?? 'Mahasiswa';
@@ -14,7 +14,7 @@ if (!defined('BASE_URL')) {
   <div class="brand">
     <span class="icon-box sm"><span class="material-symbols-rounded" aria-hidden="true">apartment</span></span>
     <div>
-        <div class="brand-name">SIPERUSAK</div>
+      <div class="brand-name"><?= APP_NAME ?></div>
         <div class="t-caption muted"><?= htmlspecialchars($role) ?></div>
     </div>
   </div>

@@ -19,8 +19,8 @@ $dashboardHref = $currentUser !== null && is_file(APP_ROOT . $dashboardPath)
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Beranda | SIPERUSAK</title>
-<meta name="description" content="SIPERUSAK: portal pelaporan kerusakan fasilitas kampus.">
+<title>Beranda | <?= APP_NAME ?></title>
+<meta name="description" content="<?= APP_NAME ?>: portal pelaporan kerusakan fasilitas kampus.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
@@ -29,7 +29,7 @@ $dashboardHref = $currentUser !== null && is_file(APP_ROOT . $dashboardPath)
 </head>
 <body data-page="beranda" data-base="">
 <header class="pub-header">
-<a class="brand pad-0" href="index.php"><span class="icon-box sm"><span class="material-symbols-rounded" aria-hidden="true">apartment</span></span><div><div class="brand-name">SIPERUSAK</div><div class="t-caption muted">Portal Fasilitas Kampus</div></div></a>
+<a class="brand pad-0" href="index.php"><span class="icon-box sm"><span class="material-symbols-rounded" aria-hidden="true">apartment</span></span><div><div class="brand-name"><?= APP_NAME ?></div><div class="t-caption muted">Portal Fasilitas Kampus</div></div></a>
 <nav class="pub-nav" aria-label="Navigasi utama"><a href="index.php" class="active">Beranda</a><a href="index.php#fasilitas">Fasilitas</a><a href="index.php#alur">Alur Pelaporan</a><a href="index.php#statistik">Statistik</a></nav>
 <div class="pub-actions">
   <?php if ($currentUser !== null): ?>
@@ -73,7 +73,7 @@ $dashboardHref = $currentUser !== null && is_file(APP_ROOT . $dashboardPath)
   <div class="hero-left">
     <span class="eyebrow"><i></i>Portal Pelaporan Fasilitas Kampus</span>
     <h1 id="hero-title">Pelaporan Kerusakan Fasilitas Kampus Lebih Mudah</h1>
-    <p class="lead">SIPERUSAK membantu mahasiswa melaporkan kerusakan fasilitas kampus dan memantau proses penanganannya secara terstruktur, transparan, dan akuntabel oleh Biro Sarana &amp; Prasarana.</p>
+    <p class="lead"><?= APP_NAME ?> membantu mahasiswa melaporkan kerusakan fasilitas kampus dan memantau proses penanganannya secara terstruktur, transparan, dan akuntabel oleh Biro Sarana &amp; Prasarana.</p>
     <div class="cta-row">
       <?php if ($currentUser !== null): ?>
         <a class="btn btn-primary" href="<?= Helper::e($dashboardHref) ?>"><span class="material-symbols-rounded" aria-hidden="true">add_circle</span>Mulai Buat Laporan</a>
@@ -114,7 +114,7 @@ $dashboardHref = $currentUser !== null && is_file(APP_ROOT . $dashboardPath)
   </div>
 </div></section>
 </main>
-<footer class="footer"><div class="container">© 2026 SIPERUSAK Biro Sarana &amp; Prasarana Kampus. Hak Cipta Dilindungi.</div></footer>
+<footer class="footer"><div class="container">© 2026 <?= APP_NAME ?> Biro Sarana &amp; Prasarana Kampus. Hak Cipta Dilindungi.</div></footer>
 <?= Auth::userScript() ?>
 <script src="assets/js/app.js"></script>
 </body>
