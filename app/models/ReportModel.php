@@ -280,7 +280,8 @@ final class ReportModel
     }
 
     /**
-     * Memperbarui status laporan + log riwayat dalam satu transaction.
+     * Memperbarui status laporan + (opsional) kondisi barang + log riwayat
+     * dalam satu transaction.
      *
      * @param int         $idLaporan      ID laporan.
      * @param string      $statusBaru     Salah satu STATUS_LAPORAN_LIST.
@@ -290,6 +291,12 @@ final class ReportModel
      * @param string|null $expectedStatus Bila diisi, status saat ini wajib sama
      *                                    dengan nilai ini di dalam transaksi
      *                                    (menolak transisi yang sudah basi).
+     * @param string|null $kondisiBarang  Bila diisi (salah satu KONDISI_LIST),
+     *                                    kondisi barang laporan ikut diperbarui
+     *                                    **di dalam transaksi yang sama** —
+     *                                    dipakai saat penyelesaian laporan agar
+     *                                    status Selesai tidak pernah tersimpan
+     *                                    tanpa pembaruan kondisi barang.
      */
     public function updateStatus(
         int $idLaporan,
@@ -297,7 +304,8 @@ final class ReportModel
         int $idUser,
         ?string $catatan = null,
         ?int $idPetugas = null,
-        ?string $expectedStatus = null
+        ?string $expectedStatus = null,
+        ?string $kondisiBarang = null
     ): bool {
         if (!in_array($statusBaru, STATUS_LAPORAN_LIST, true)) {
             throw new InvalidArgumentException('Status laporan tidak valid.');
@@ -305,6 +313,10 @@ final class ReportModel
 
         if ($expectedStatus !== null && !in_array($expectedStatus, STATUS_LAPORAN_LIST, true)) {
             throw new InvalidArgumentException('Status yang diharapkan tidak valid.');
+        }
+
+        if ($kondisiBarang !== null && !in_array($kondisiBarang, KONDISI_LIST, true)) {
+            throw new InvalidArgumentException('Kondisi fasilitas tidak valid.');
         }
 
         if ($idUser <= 0) {
@@ -320,15 +332,17 @@ final class ReportModel
             $catatan = null;
         }
 
+        $isMysql = $this->pdo->getAttribute(PDO::ATTR_DRIVER_NAME) === 'mysql';
+
         $this->pdo->beginTransaction();
 
         try {
             // FOR UPDATE hanya di MySQL (row lock); sqlite (harness uji) tidak
             // mendukung sintaks tersebut dan tidak membutuhkan row lock.
-            $lockSql = 'SELECT status_laporan, id_petugas
+            $lockSql = 'SELECT status_laporan, id_petugas, id_barang
                         FROM reports
                         WHERE id_laporan = :id';
-            if ($this->pdo->getAttribute(PDO::ATTR_DRIVER_NAME) === 'mysql') {
+            if ($isMysql) {
                 $lockSql .= ' FOR UPDATE';
             }
 
@@ -378,6 +392,35 @@ final class ReportModel
             }
 
             $update->execute();
+
+            // Kondisi barang setelah penanganan diperbarui pada transaksi yang
+            // sama: bila langkah ini (atau pencatatan riwayat di bawah) gagal,
+            // perubahan status ikut di-rollback.
+            if ($kondisiBarang !== null) {
+                $idBarang = (int) ($current['id_barang'] ?? 0);
+                if ($idBarang < 1) {
+                    throw new RuntimeException('Barang fasilitas laporan tidak valid.');
+                }
+
+                $itemLockSql = 'SELECT 1 FROM facility_items WHERE id_barang = :id_barang';
+                if ($isMysql) {
+                    $itemLockSql .= ' FOR UPDATE';
+                }
+
+                $itemLock = $this->pdo->prepare($itemLockSql);
+                $itemLock->execute([':id_barang' => $idBarang]);
+
+                if ($itemLock->fetchColumn() === false) {
+                    throw new RuntimeException('Barang fasilitas tidak ditemukan.');
+                }
+
+                $updateKondisi = $this->pdo->prepare(
+                    'UPDATE facility_items SET kondisi = :kondisi WHERE id_barang = :id_barang'
+                );
+                $updateKondisi->bindValue(':kondisi', $kondisiBarang);
+                $updateKondisi->bindValue(':id_barang', $idBarang, PDO::PARAM_INT);
+                $updateKondisi->execute();
+            }
 
             $history = $this->pdo->prepare(
                 'INSERT INTO report_status_history
