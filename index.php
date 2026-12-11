@@ -6,21 +6,25 @@ require_once __DIR__ . '/app/core/Auth.php';
 $currentUser = Auth::user();
 $flashes = Helper::allFlash();
 
-$dashboardPath = '/pages/auth/login.php';
+$dashboardHref = 'pages/auth/login.php';
 if ($currentUser !== null) {
-    $dashboardPath = ROLE_HOME[(string) ($currentUser['nama_role'] ?? '')] ?? '/index.php';
+    $roleName = (string) ($currentUser['nama_role'] ?? '');
+    if (isset(ROLE_HOME[$roleName])) {
+        $dashboardPath = ROLE_HOME[$roleName];
+        $filePath = APP_ROOT . DIRECTORY_SEPARATOR . ltrim($dashboardPath, '/\\');
+        if (is_file($filePath)) {
+            $dashboardHref = $dashboardPath;
+        }
+    }
 }
-$dashboardHref = $currentUser !== null && is_file(APP_ROOT . $dashboardPath)
-    ? ltrim($dashboardPath, '/')
-    : 'index.php';
 ?>
 <!doctype html>
 <html lang="id">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Beranda | SIPERUSAK</title>
-<meta name="description" content="SIPERUSAK: portal pelaporan kerusakan fasilitas kampus.">
+<title>Beranda | SIGAP</title>
+<meta name="description" content="SIGAP: portal pelaporan kerusakan fasilitas kampus.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
