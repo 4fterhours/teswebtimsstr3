@@ -11,13 +11,13 @@ if (!defined('BASE_URL')) {
 }
 ?>
 <aside class="sidebar" id="sidebar" aria-label="Menu utama">
-  <div class="brand">
+  <a class="brand" href="<?= BASE_URL ?>/index.php" aria-label="Beranda SIGAP">
     <span class="icon-box sm"><span class="material-symbols-rounded" aria-hidden="true">apartment</span></span>
     <div>
       <div class="brand-name">SIGAP</div>
-        <div class="t-caption muted"><?= htmlspecialchars($role) ?></div>
+      <div class="t-caption muted"><?= htmlspecialchars($role) ?></div>
     </div>
-  </div>
+  </a>
 
   <nav class="nav-col">
     <?php if ($role === 'Mahasiswa'): ?>
