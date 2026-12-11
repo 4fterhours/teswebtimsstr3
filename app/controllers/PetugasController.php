@@ -101,16 +101,15 @@ final class PetugasController
         ?FacilityItemModel $itemModel = null,
         ?MasterDataModel $masterModel = null
     ): array {
-        $rawSearch = $_GET['q'] ?? '';
+        $rawSearch = $_GET['search'] ?? '';
         $search = is_string($rawSearch) ? trim($rawSearch) : '';
 
         $masterModel = $masterModel ?? new MasterDataModel();
         $categories = $masterModel->allCategories(true);
 
-        // kategori = id_kategori aktif; nilai asing diabaikan (kembali ke Semua).
         $rawKategori = $_GET['kategori'] ?? '';
         $kategoriId = 0;
-        if (is_string($rawKategori) && preg_match('/^[1-9][0-9]*$/', $rawKategori)) {
+        if (is_string($rawKategori) && ctype_digit($rawKategori) && (int) $rawKategori > 0) {
             $candidate = (int) $rawKategori;
             foreach ($categories as $category) {
                 if ((int) ($category['id_kategori'] ?? 0) === $candidate) {
@@ -120,20 +119,23 @@ final class PetugasController
             }
         }
 
+        $rawKondisi = $_GET['kondisi'] ?? '';
+        $kondisi = is_string($rawKondisi) && in_array($rawKondisi, KONDISI_LIST, true)
+            ? $rawKondisi
+            : '';
+
         $itemModel = $itemModel ?? new FacilityItemModel();
         $limit = 10;
 
-        // Filter status: '' = Semua (default — aktif & nonaktif tampil),
-        // '1' = hanya aktif, '0' = hanya nonaktif; nilai asing → Semua.
         $rawStatus = $_GET['status'] ?? '';
-        $statusFilter = is_string($rawStatus) && in_array($rawStatus, ['', '0', '1'], true)
+        $selectedStatus = is_string($rawStatus) && in_array($rawStatus, ['', '0', '1'], true)
             ? $rawStatus
             : '';
 
         $filters = [];
-        if ($statusFilter === '1') {
+        if ($selectedStatus === '1') {
             $filters['status_aktif'] = 1;
-        } elseif ($statusFilter === '0') {
+        } elseif ($selectedStatus === '0') {
             $filters['status_aktif'] = 0;
         }
         if ($search !== '') {
@@ -141,6 +143,9 @@ final class PetugasController
         }
         if ($kategoriId > 0) {
             $filters['id_kategori'] = $kategoriId;
+        }
+        if ($kondisi !== '') {
+            $filters['kondisi'] = $kondisi;
         }
 
         $total = $itemModel->countAll($filters);
@@ -161,14 +166,15 @@ final class PetugasController
         ]));
 
         return [
-            'items'       => $list,
-            'categories'  => $categories,
-            'search'      => $search,
-            'kategori_id' => $kategoriId,
-            'status'      => $statusFilter,
-            'page'        => $page,
-            'total'       => $total,
-            'total_pages' => $totalPages,
+            'items'        => $list,
+            'categories'   => $categories,
+            'search'       => $search,
+            'kategori_id'  => $kategoriId,
+            'kondisi'      => $kondisi,
+            'status'       => $selectedStatus,
+            'page'         => $page,
+            'total'        => $total,
+            'total_pages'  => $totalPages,
         ];
     }
 
