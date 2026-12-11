@@ -955,3 +955,146 @@ body[data-page="form-barang"] .form-actions.split { display: flex; }
     font-size: 24px;
   }
 }
+
+/* ==========================================================
+   SIGAP responsive layout patch
+   Diambil dari patch lama; tetap paling akhir agar menimpa rule dasar.
+   Scoped to filter cards and table containers; does not change PHP behavior.
+   ========================================================== */
+
+/* Prevent flex/grid content from forcing the application wider than the viewport. */
+.app,
+.main,
+.content {
+  min-width: 0;
+}
+
+.content {
+  width: 100%;
+  max-width: 100%;
+}
+
+.content > * {
+  min-width: 0;
+  max-width: 100%;
+}
+
+/* Let the filter layout respond to the actual card width, not only viewport width.
+   This is important when the desktop sidebar reduces the available main content area. */
+.filter-card {
+  min-width: 0;
+  max-width: 100%;
+  container: sigap-filter / inline-size;
+}
+
+.filter-grid {
+  min-width: 0;
+  grid-template-columns: minmax(280px, 2fr) repeat(3, minmax(160px, 1fr)) auto;
+  column-gap: 16px;
+  row-gap: 16px;
+}
+
+.filter-grid > .field,
+.filter-grid > .filter-actions {
+  min-width: 0;
+}
+
+.filter-grid .field input,
+.filter-grid .field select {
+  width: 100%;
+  min-width: 0;
+  max-width: 100%;
+}
+
+.filter-actions {
+  justify-content: flex-start;
+  align-items: end;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+
+.filter-actions > .btn,
+.filter-actions > .filter-btn {
+  flex: 0 0 auto;
+  min-width: 0;
+  margin: 0;
+  white-space: nowrap;
+}
+
+/* At medium card widths, use two columns and move both actions to a full row. */
+@container sigap-filter (max-width: 1080px) {
+  .filter-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    column-gap: 16px;
+    row-gap: 16px;
+  }
+
+  .filter-actions {
+    grid-column: 1 / -1;
+    justify-content: flex-start;
+  }
+}
+
+/* On narrow cards, stack all filters and keep both buttons fully visible. */
+@container sigap-filter (max-width: 640px) {
+  .filter-card {
+    padding: 16px;
+  }
+
+  .filter-grid {
+    grid-template-columns: minmax(0, 1fr);
+    row-gap: 14px;
+  }
+
+  .filter-actions {
+    grid-column: 1 / -1;
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) minmax(88px, auto);
+    align-items: stretch;
+    gap: 8px;
+  }
+
+  .filter-actions > .btn,
+  .filter-actions > .filter-btn {
+    width: 100%;
+    min-width: 0;
+    min-height: 42px;
+    justify-content: center;
+  }
+}
+
+/* Horizontal scrolling belongs to the table wrapper, never the page itself. */
+.card.flush {
+  min-width: 0;
+  max-width: 100%;
+}
+
+.table-wrap {
+  display: block;
+  width: 100%;
+  max-width: 100%;
+  min-width: 0;
+  overflow-x: auto;
+  overflow-y: hidden;
+  overscroll-behavior-x: contain;
+  -webkit-overflow-scrolling: touch;
+}
+
+@media (max-width: 640px) {
+  .content {
+    padding: 20px 16px;
+    gap: 20px;
+  }
+
+  .card.flush > .table-wrap {
+    padding: 12px;
+  }
+
+  .pager {
+    padding: 12px;
+  }
+
+  .pager .pages {
+    flex-wrap: wrap;
+  }
+}
