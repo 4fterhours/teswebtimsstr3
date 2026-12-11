@@ -15,7 +15,7 @@ if (!defined('BASE_URL')) {
     <span class="icon-box sm"><span class="material-symbols-rounded" aria-hidden="true">apartment</span></span>
     <div>
       <div class="brand-name"><?= APP_NAME ?></div>
-        <div class="t-caption muted"><?= htmlspecialchars($role) ?></div>
+      <div class="t-caption muted"><?= htmlspecialchars($role) ?></div>
     </div>
   </a>
 
