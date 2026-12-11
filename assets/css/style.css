@@ -1098,3 +1098,139 @@ body[data-page="form-barang"] .form-actions.split { display: flex; }
     flex-wrap: wrap;
   }
 }
+
+/* ==========================================================
+   SIGAP table/filter symmetry patch
+   Append after the existing responsive overrides at the end of
+   assets/css/style.css. Align filter panels, table cards, and table content.
+   ========================================================== */
+
+:root {
+  --sigap-data-panel-gutter: 20px;
+}
+
+/* Filter and table panels should occupy the same available content width. */
+.filter-card,
+.card.flush {
+  width: 100%;
+  max-width: 100%;
+  min-width: 0;
+  box-sizing: border-box;
+}
+
+/* Use the same horizontal inset for filter controls and table content.
+   The card title already uses 20px horizontal padding. */
+.filter-card {
+  padding-left: var(--sigap-data-panel-gutter);
+  padding-right: var(--sigap-data-panel-gutter);
+}
+
+.card.flush > .table-wrap {
+  width: 100%;
+  max-width: 100%;
+  min-width: 0;
+  box-sizing: border-box;
+  padding-left: var(--sigap-data-panel-gutter);
+  padding-right: var(--sigap-data-panel-gutter);
+}
+
+/* Keep the table itself aligned to the wrapper's inner edges.
+   Existing min-w-* classes continue to control each table's minimum width. */
+.table-wrap > table {
+  width: 100%;
+  margin: 0;
+  border-collapse: collapse;
+}
+
+/* A common cell rhythm keeps header and body columns visually consistent. */
+.table-wrap thead th,
+.table-wrap tbody td {
+  box-sizing: border-box;
+  vertical-align: middle;
+  padding: 14px 16px;
+}
+
+.table-wrap thead th {
+  text-align: left;
+}
+
+.table-wrap tbody td {
+  text-align: left;
+}
+
+/* Action cells stay at the right edge, matching the SIGAP design direction. */
+.table-wrap tbody td.actions {
+  text-align: right;
+  white-space: nowrap;
+}
+
+.table-wrap tbody td.actions > .row {
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 8px;
+}
+
+/* On browsers supporting :has(), align the final heading with action cells.
+   Other browsers retain the existing left alignment without breaking layout. */
+.table-wrap table:has(tbody td.actions) thead th:last-child {
+  text-align: right;
+}
+
+/* Optional alignment utilities for tables whose markup explicitly needs them. */
+.table-wrap .cell-center {
+  text-align: center !important;
+}
+
+.table-wrap .cell-right {
+  text-align: right !important;
+}
+
+.table-wrap .cell-left {
+  text-align: left !important;
+}
+
+/* Prevent long text from pushing a column wider than its allocated space. */
+.table-wrap .cell-wrap,
+.table-wrap .row-text {
+  white-space: normal;
+  overflow-wrap: anywhere;
+}
+
+/* Keep compact fields and actions inside the filter panel. */
+.filter-grid,
+.filter-grid > .field,
+.filter-grid > .filter-actions,
+.active-filters {
+  min-width: 0;
+  max-width: 100%;
+}
+
+.filter-grid .field input,
+.filter-grid .field select {
+  width: 100%;
+  min-width: 0;
+  max-width: 100%;
+  box-sizing: border-box;
+}
+
+@media (max-width: 640px) {
+  :root {
+    --sigap-data-panel-gutter: 12px;
+  }
+
+  .filter-card {
+    padding-top: 16px;
+    padding-bottom: 16px;
+  }
+
+  .card.flush > .table-wrap {
+    padding-top: 12px;
+    padding-bottom: 12px;
+  }
+
+  .table-wrap thead th,
+  .table-wrap tbody td {
+    padding: 12px 10px;
+  }
+}
