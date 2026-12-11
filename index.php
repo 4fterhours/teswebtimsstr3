@@ -6,13 +6,17 @@ require_once __DIR__ . '/app/core/Auth.php';
 $currentUser = Auth::user();
 $flashes = Helper::allFlash();
 
-$dashboardPath = '/pages/auth/login.php';
+$dashboardHref = 'pages/auth/login.php';
 if ($currentUser !== null) {
-    $dashboardPath = ROLE_HOME[(string) ($currentUser['nama_role'] ?? '')] ?? '/index.php';
+    $roleName = (string) ($currentUser['nama_role'] ?? '');
+    if (isset(ROLE_HOME[$roleName])) {
+        $dashboardPath = ROLE_HOME[$roleName];
+        $filePath = APP_ROOT . DIRECTORY_SEPARATOR . ltrim($dashboardPath, '/\\');
+        if (is_file($filePath)) {
+            $dashboardHref = $dashboardPath;
+        }
+    }
 }
-$dashboardHref = $currentUser !== null && is_file(APP_ROOT . $dashboardPath)
-    ? ltrim($dashboardPath, '/')
-    : 'index.php';
 ?>
 <!doctype html>
 <html lang="id">

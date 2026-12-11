@@ -199,7 +199,7 @@ button { cursor: pointer; }
 .quality--dots.sangat-baik     { color: var(--quality-5-text); }
 
 /* ---------- Utility Classes for Inline Style Replacement ---------- */
-.nav-col { display: flex; flex-direction: column; gap: 4px; }
+.nav-col { display: flex; flex-direction: column; gap: 4px; margin-top: 12px; }
 .flex-between { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
 .flex-center-gap { display: flex; align-items: center; gap: 12px; }
 .flex-wrap-gap { display: flex; gap: 12px; flex-wrap: wrap; }
@@ -356,7 +356,8 @@ td.actions .icon-btn { width: 32px; height: 32px; display: flex; align-items: ce
   padding: 20px 16px; display: flex; flex-direction: column; gap: 4px;
   position: sticky; top: 0; height: 100vh; overflow-y: auto; z-index: 40;
 }
-.brand { display: flex; align-items: center; gap: 8px; padding: 0 4px 16px; }
+.brand { display: flex; align-items: center; gap: 10px; padding: 0 4px; color: inherit; text-decoration: none; }
+.brand:hover { text-decoration: underline; }
 .brand-name { font-size: 16px; line-height: 24px; font-weight: 600; }
 .nav-item { display: flex; align-items: center; gap: 12px; padding: 10px 12px; border-radius: var(--radius-lg); font-size: 13px; line-height: 18px; font-weight: 600; color: var(--text-secondary); }
 .nav-item:hover { background: var(--surface-muted); color: var(--on-surface); }
