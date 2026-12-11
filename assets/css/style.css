@@ -356,8 +356,10 @@ td.actions .icon-btn { width: 32px; height: 32px; display: flex; align-items: ce
   padding: 20px 16px; display: flex; flex-direction: column; gap: 4px;
   position: sticky; top: 0; height: 100vh; overflow-y: auto; z-index: 40;
 }
-.brand { display: flex; align-items: center; gap: 8px; padding: 0 4px 16px; }
-.brand-name { font-size: 16px; line-height: 24px; font-weight: 600; }
+.brand { display: flex; align-items: center; gap: 10px; padding: 0 4px; }
+.brand > div { display: flex; flex-direction: column; justify-content: center; }
+.brand-name { font-size: 16px; line-height: 1.2; font-weight: 600; }
+.brand .t-caption { line-height: 1.3; }
 .nav-item { display: flex; align-items: center; gap: 12px; padding: 10px 12px; border-radius: var(--radius-lg); font-size: 13px; line-height: 18px; font-weight: 600; color: var(--text-secondary); }
 .nav-item:hover { background: var(--surface-muted); color: var(--on-surface); }
 .nav-item.active { background: var(--surface-high); color: var(--on-surface); }
