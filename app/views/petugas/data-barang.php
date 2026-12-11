@@ -19,7 +19,7 @@
   <main class="content">
     <div class="page-head">
       <div class="titles"><h1 class="t-display-m">Data Barang</h1><p class="secondary">Kelola identitas, lokasi penempatan, dan kondisi barang fasilitas.</p></div>
-      <div class="actions"><a class="btn btn-primary" href="tambah-barang.php" ><span class="material-symbols-rounded" aria-hidden="true">add</span>Tambah Barang</a></div>
+      <div class="actions"><a class="btn btn-primary" href="<?= Helper::url('/pages/petugas/tambah-barang.php') ?>" ><span class="material-symbols-rounded" aria-hidden="true">add</span>Tambah Barang</a></div>
     </div>
 
     <?php if ($flashes !== []): ?>
@@ -65,7 +65,7 @@
 <td><?= Helper::e((string) ($item['gedung'] ?? '')) ?>, <?= Helper::e((string) ($item['nama_ruangan'] ?? '')) ?></td>
 <td><?= Helper::e($kondisiLabel) ?></td>
 <td><span class="badge <?= $isActive ? 'aktif' : 'nonaktif' ?>"><?= $isActive ? 'Aktif' : 'Nonaktif' ?></span></td>
-<td class="actions"><div class="row"><a class="icon-btn" href="edit-barang.php?id=<?= $idBarang ?>" aria-label="Edit barang" title="Edit barang"><span class="material-symbols-rounded" aria-hidden="true">edit</span></a><form method="post" action="data-barang.php"><?= Helper::csrfField() ?><input type="hidden" name="action" value="<?= $isActive ? 'deactivate_item' : 'activate_item' ?>"><input type="hidden" name="id_barang" value="<?= $idBarang ?>"><button type="submit" class="icon-btn" aria-label="<?= $isActive ? 'Nonaktifkan barang' : 'Aktifkan barang' ?>" title="<?= $isActive ? 'Nonaktifkan barang' : 'Aktifkan barang' ?>" data-confirm="<?= $isActive ? 'Barang ' . Helper::e($kodeBarang) . ' tidak akan muncul lagi di pilihan laporan mahasiswa.' : 'Barang ' . Helper::e($kodeBarang) . ' akan muncul kembali di pilihan laporan mahasiswa.' ?>" data-confirm-title="<?= $isActive ? 'Nonaktifkan barang?' : 'Aktifkan barang?' ?>"><span class="material-symbols-rounded" aria-hidden="true"><?= $isActive ? 'block' : 'check_circle' ?></span></button></form></div></td>
+<td class="actions"><div class="row"><a class="icon-btn" href="<?= Helper::url('/pages/petugas/edit-barang.php?id=' . $idBarang) ?>" aria-label="Edit barang" title="Edit barang"><span class="material-symbols-rounded" aria-hidden="true">edit</span></a><form method="post" action="<?= Helper::url('/pages/petugas/data-barang.php') ?>"><?= Helper::csrfField() ?><input type="hidden" name="action" value="<?= $isActive ? 'deactivate_item' : 'activate_item' ?>"><input type="hidden" name="id_barang" value="<?= $idBarang ?>"><button type="submit" class="icon-btn" aria-label="<?= $isActive ? 'Nonaktifkan barang' : 'Aktifkan barang' ?>" title="<?= $isActive ? 'Nonaktifkan barang' : 'Aktifkan barang' ?>" data-confirm="<?= $isActive ? 'Barang ' . Helper::e($kodeBarang) . ' tidak akan muncul lagi di pilihan laporan mahasiswa.' : 'Barang ' . Helper::e($kodeBarang) . ' akan muncul kembali di pilihan laporan mahasiswa.' ?>" data-confirm-title="<?= $isActive ? 'Nonaktifkan barang?' : 'Aktifkan barang?' ?>"><span class="material-symbols-rounded" aria-hidden="true"><?= $isActive ? 'block' : 'check_circle' ?></span></button></form></div></td>
 </tr>
 <?php endforeach; ?>
 <?php endif; ?>

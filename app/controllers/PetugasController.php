@@ -194,7 +194,7 @@ final class PetugasController
         // sebelum dispatch (post_max_size / CSRF) tetap kembali ke halaman
         // asal permintaan — aksi barang berakhir di data-barang.php.
         $action = (string) ($_POST['action'] ?? '');
-        $this->redirectTarget = in_array($action, ['deactivate_item', 'activate_item'], true)
+        $this->redirectTarget = in_array($action, ['deactivate_item', 'activate_item', 'create_item', 'update_item'], true)
             ? '/pages/petugas/data-barang.php'
             : '/pages/petugas/daftar-laporan.php';
 
@@ -225,6 +225,8 @@ final class PetugasController
                 'complete_report' => $this->completeReport($user),
                 'deactivate_item' => $this->deactivateItem(),
                 'activate_item' => $this->activateItem(),
+                'create_item' => $this->createItem(),
+                'update_item' => $this->updateItem(),
                 default => throw new InvalidArgumentException('Aksi tidak dikenal.'),
             };
         } catch (PDOException $exception) {
@@ -581,5 +583,128 @@ final class PetugasController
         }
 
         return $catatan;
+    }
+
+    /**
+     * Buat item baru (create_item).
+     *
+     * @throws InvalidArgumentException|RuntimeException
+     */
+    private function createItem(): void
+    {
+        $user = Auth::user() ?? throw new RuntimeException('Sesi Anda tidak valid. Silakan masuk kembali.');
+        $idUser = (int) ($user['id_user'] ?? 0);
+
+        if ($idUser < 1) {
+            throw new RuntimeException('Sesi Anda tidak valid. Silakan masuk kembali.');
+        }
+
+        $rawIdJenis = $_POST['id_jenis'] ?? '';
+        $idJenis = filter_var($rawIdJenis, FILTER_VALIDATE_INT, ['options' => ['min_range' => 1]]);
+        if ($idJenis === false || $idJenis === null) {
+            throw new InvalidArgumentException('Jenis fasilitas tidak valid.');
+        }
+
+        $rawIdLokasi = $_POST['id_lokasi'] ?? '';
+        $idLokasi = filter_var($rawIdLokasi, FILTER_VALIDATE_INT, ['options' => ['min_range' => 1]]);
+        if ($idLokasi === false || $idLokasi === null) {
+            throw new InvalidArgumentException('Lokasi tidak valid.');
+        }
+
+        $kodeBarang = trim((string) ($_POST['kode_barang'] ?? ''));
+        if ($kodeBarang === '' || strlen($kodeBarang) > 20) {
+            throw new InvalidArgumentException('Kode inventaris wajib diisi dan maksimal 20 karakter.');
+        }
+
+        $namaLabel = trim((string) ($_POST['nama_label'] ?? ''));
+        if ($namaLabel === '' || strlen($namaLabel) > 120) {
+            throw new InvalidArgumentException('Nama / identitas barang wajib diisi dan maksimal 120 karakter.');
+        }
+
+        $kondisi = (string) ($_POST['kondisi'] ?? KONDISI_BAIK);
+        if (!in_array($kondisi, KONDISI_LIST, true)) {
+            throw new InvalidArgumentException('Kondisi barang tidak valid.');
+        }
+
+        $items = $this->items ?? new FacilityItemModel();
+
+        if ($items->kodeExists($kodeBarang)) {
+            throw new RuntimeException('Kode barang sudah digunakan.');
+        }
+
+        $items->create([
+            'id_jenis'    => (int) $idJenis,
+            'id_lokasi'   => (int) $idLokasi,
+            'kode_barang' => $kodeBarang,
+            'nama_label'  => $namaLabel,
+            'kondisi'     => $kondisi,
+            'created_by'  => $idUser,
+        ]);
+
+        Helper::flash('success', 'Barang ' . $kodeBarang . ' berhasil ditambahkan.', 'success');
+    }
+
+    /**
+     * Update data barang (update_item).
+     *
+     * @throws InvalidArgumentException|RuntimeException
+     */
+    private function updateItem(): void
+    {
+        $rawIdBarang = $_POST['id_barang'] ?? '';
+        $idBarang = filter_var($rawIdBarang, FILTER_VALIDATE_INT, ['options' => ['min_range' => 1]]);
+
+        if ($idBarang === false || $idBarang === null) {
+            throw new InvalidArgumentException('ID barang tidak valid.');
+        }
+        $idBarang = (int) $idBarang;
+
+        $items = $this->items ?? new FacilityItemModel();
+        $item = $items->find($idBarang);
+
+        if ($item === null) {
+            throw new RuntimeException('Barang tidak ditemukan.');
+        }
+
+        $rawIdJenis = $_POST['id_jenis'] ?? '';
+        $idJenis = filter_var($rawIdJenis, FILTER_VALIDATE_INT, ['options' => ['min_range' => 1]]);
+        if ($idJenis === false || $idJenis === null) {
+            throw new InvalidArgumentException('Jenis fasilitas tidak valid.');
+        }
+
+        $rawIdLokasi = $_POST['id_lokasi'] ?? '';
+        $idLokasi = filter_var($rawIdLokasi, FILTER_VALIDATE_INT, ['options' => ['min_range' => 1]]);
+        if ($idLokasi === false || $idLokasi === null) {
+            throw new InvalidArgumentException('Lokasi tidak valid.');
+        }
+
+        $kodeBarang = trim((string) ($_POST['kode_barang'] ?? ''));
+        if ($kodeBarang === '' || strlen($kodeBarang) > 20) {
+            throw new InvalidArgumentException('Kode inventaris wajib diisi dan maksimal 20 karakter.');
+        }
+
+        $namaLabel = trim((string) ($_POST['nama_label'] ?? ''));
+        if ($namaLabel === '' || strlen($namaLabel) > 120) {
+            throw new InvalidArgumentException('Nama / identitas barang wajib diisi dan maksimal 120 karakter.');
+        }
+
+        $kondisi = (string) ($_POST['kondisi'] ?? KONDISI_BAIK);
+        if (!in_array($kondisi, KONDISI_LIST, true)) {
+            throw new InvalidArgumentException('Kondisi barang tidak valid.');
+        }
+
+        if ($items->kodeExists($kodeBarang, $idBarang)) {
+            throw new RuntimeException('Kode barang sudah digunakan.');
+        }
+
+        $items->update($idBarang, [
+            'id_jenis'    => (int) $idJenis,
+            'id_lokasi'   => (int) $idLokasi,
+            'kode_barang' => $kodeBarang,
+            'nama_label'  => $namaLabel,
+            'kondisi'     => $kondisi,
+        ]);
+
+        Helper::flash('success', 'Barang ' . $kodeBarang . ' berhasil diperbarui.', 'success');
     }
 }

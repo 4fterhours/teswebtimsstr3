@@ -9,10 +9,12 @@ $flashes = Helper::allFlash();
 $dashboardPath = '/pages/auth/login.php';
 if ($currentUser !== null) {
     $dashboardPath = ROLE_HOME[(string) ($currentUser['nama_role'] ?? '')] ?? '/index.php';
+    $dashboardHref = is_file(APP_ROOT . $dashboardPath)
+        ? $dashboardPath
+        : '/index.php';
+} else {
+    $dashboardHref = '/pages/auth/login.php';
 }
-$dashboardHref = $currentUser !== null && is_file(APP_ROOT . $dashboardPath)
-    ? ltrim($dashboardPath, '/')
-    : 'index.php';
 ?>
 <!doctype html>
 <html lang="id">
@@ -25,20 +27,20 @@ $dashboardHref = $currentUser !== null && is_file(APP_ROOT . $dashboardPath)
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
 <link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Rounded:opsz,wght,FILL,GRAD@24,400,0,0&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="assets/css/style.css">
+<link rel="stylesheet" href="<?= Helper::url('/assets/css/style.css') ?>">
 </head>
-<body data-page="beranda" data-base="">
+<body data-page="beranda" data-base="<?= BASE_URL ?>/">
 <header class="pub-header">
-<a class="brand pad-0" href="index.php"><span class="icon-box sm"><span class="material-symbols-rounded" aria-hidden="true">apartment</span></span><div><div class="brand-name"><?= APP_NAME ?></div><div class="t-caption muted">Portal Fasilitas Kampus</div></div></a>
-<nav class="pub-nav" aria-label="Navigasi utama"><a href="index.php" class="active">Beranda</a><a href="index.php#fasilitas">Fasilitas</a><a href="index.php#alur">Alur Pelaporan</a><a href="index.php#statistik">Statistik</a></nav>
+<a class="brand pad-0" href="<?= Helper::url('/index.php') ?>"><span class="icon-box sm"><span class="material-symbols-rounded" aria-hidden="true">apartment</span></span><div><div class="brand-name"><?= APP_NAME ?></div><div class="t-caption muted">Portal Fasilitas Kampus</div></div></a>
+<nav class="pub-nav" aria-label="Navigasi utama"><a href="<?= Helper::url('/index.php') ?>" class="active">Beranda</a><a href="<?= Helper::url('/index.php#fasilitas') ?>">Fasilitas</a><a href="<?= Helper::url('/index.php#alur') ?>">Alur Pelaporan</a><a href="<?= Helper::url('/index.php#statistik') ?>">Statistik</a></nav>
 <div class="pub-actions">
   <?php if ($currentUser !== null): ?>
     <span class="t-label-md" style="align-self:center"><?= Helper::e($currentUser['nama']) ?></span>
-    <a class="btn btn-secondary" href="<?= Helper::e($dashboardHref) ?>"><span class="material-symbols-rounded" aria-hidden="true">dashboard</span>Dashboard</a>
-    <a class="btn btn-primary" href="pages/auth/logout.php"><span class="material-symbols-rounded" aria-hidden="true">logout</span>Keluar</a>
+    <a class="btn btn-secondary" href="<?= Helper::url($dashboardHref) ?>"><span class="material-symbols-rounded" aria-hidden="true">dashboard</span>Dashboard</a>
+    <a class="btn btn-primary" href="<?= Helper::url('/pages/auth/logout.php') ?>"><span class="material-symbols-rounded" aria-hidden="true">logout</span>Keluar</a>
   <?php else: ?>
-    <a class="btn btn-ghost" href="pages/auth/login.php">Masuk</a>
-    <a class="btn btn-primary" href="pages/auth/register.php">Daftar Mahasiswa</a>
+    <a class="btn btn-ghost" href="<?= Helper::url('/pages/auth/login.php') ?>">Masuk</a>
+    <a class="btn btn-primary" href="<?= Helper::url('/pages/auth/register.php') ?>">Daftar Mahasiswa</a>
   <?php endif; ?>
 </div>
 </header>
@@ -76,9 +78,9 @@ $dashboardHref = $currentUser !== null && is_file(APP_ROOT . $dashboardPath)
     <p class="lead"><?= APP_NAME ?> membantu mahasiswa melaporkan kerusakan fasilitas kampus dan memantau proses penanganannya secara terstruktur, transparan, dan akuntabel oleh Biro Sarana &amp; Prasarana.</p>
     <div class="cta-row">
       <?php if ($currentUser !== null): ?>
-        <a class="btn btn-primary" href="<?= Helper::e($dashboardHref) ?>"><span class="material-symbols-rounded" aria-hidden="true">add_circle</span>Mulai Buat Laporan</a>
+        <a class="btn btn-primary" href="<?= Helper::url($dashboardHref) ?>"><span class="material-symbols-rounded" aria-hidden="true">add_circle</span>Mulai Buat Laporan</a>
       <?php else: ?>
-        <a class="btn btn-primary" href="pages/auth/register.php"><span class="material-symbols-rounded" aria-hidden="true">add_circle</span>Mulai Buat Laporan</a>
+        <a class="btn btn-primary" href="<?= Helper::url('/pages/auth/register.php') ?>"><span class="material-symbols-rounded" aria-hidden="true">add_circle</span>Mulai Buat Laporan</a>
       <?php endif; ?>
       <a class="btn btn-secondary" href="#fasilitas"><span class="material-symbols-rounded" aria-hidden="true">search</span>Lihat Fasilitas</a>
     </div>
@@ -107,15 +109,15 @@ $dashboardHref = $currentUser !== null && is_file(APP_ROOT . $dashboardPath)
 <section class="section tight-top"><div class="container">
   <div class="cta-banner"><div><h2 class="t-headline-lg">Temukan Kerusakan Fasilitas?</h2><p>Buat akun mahasiswa dan laporkan sekarang agar segera ditangani Biro Sarana &amp; Prasarana.</p></div>
   <?php if ($currentUser !== null): ?>
-    <a class="btn btn-secondary" href="<?= Helper::e($dashboardHref) ?>">Buka Dashboard</a>
+    <a class="btn btn-secondary" href="<?= Helper::url($dashboardHref) ?>">Buka Dashboard</a>
   <?php else: ?>
-    <a class="btn btn-secondary" href="pages/auth/register.php">Daftar Mahasiswa</a>
+    <a class="btn btn-secondary" href="<?= Helper::url('/pages/auth/register.php') ?>">Daftar Mahasiswa</a>
   <?php endif; ?>
   </div>
 </div></section>
 </main>
 <footer class="footer"><div class="container">© 2026 <?= APP_NAME ?> Biro Sarana &amp; Prasarana Kampus. Hak Cipta Dilindungi.</div></footer>
 <?= Auth::userScript() ?>
-<script src="assets/js/app.js"></script>
+<script src="<?= Helper::url('/assets/js/app.js') ?>"></script>
 </body>
 </html>

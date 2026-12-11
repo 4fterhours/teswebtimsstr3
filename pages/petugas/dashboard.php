@@ -43,7 +43,7 @@ $statusBadgeMap = [
   <main class="content">
     <div class="page-head">
       <div class="titles"><h1 class="t-display-m">Dashboard Petugas</h1><p class="secondary">Ringkasan laporan masuk dan pendataan barang hari ini.</p></div>
-      <div class="actions"><a class="btn btn-secondary" href="tambah-barang.php" ><span class="material-symbols-rounded" aria-hidden="true">add</span>Tambah Barang</a><a class="btn btn-primary" href="daftar-laporan.php" ><span class="material-symbols-rounded" aria-hidden="true">assignment</span>Daftar Laporan</a></div>
+      <div class="actions"><a class="btn btn-secondary" href="<?= Helper::url('/pages/petugas/tambah-barang.php') ?>" ><span class="material-symbols-rounded" aria-hidden="true">add</span>Tambah Barang</a><a class="btn btn-primary" href="<?= Helper::url('/pages/petugas/daftar-laporan.php') ?>" ><span class="material-symbols-rounded" aria-hidden="true">assignment</span>Daftar Laporan</a></div>
     </div>
     <section class="stats" aria-label="Ringkasan">
       <div class="card stat">
@@ -90,7 +90,7 @@ $statusBadgeMap = [
       </div>
     </section>
     <div class="card flush">
-      <div class="card-head"><h2 class="t-headline-sm">Laporan Terbaru</h2><a class="t-label-md primary-text" href="daftar-laporan.php">Lihat semua</a></div>
+      <div class="card-head"><h2 class="t-headline-sm">Laporan Terbaru</h2><a class="t-label-md primary-text" href="<?= Helper::url('/pages/petugas/daftar-laporan.php') ?>">Lihat semua</a></div>
       <div class="table-wrap"><table id="tbl-dashboard" style="min-width:860px"><thead><tr><th scope='col'>Kode Laporan</th><th scope='col'>Barang</th><th scope='col'>Pelapor</th><th scope='col'>Lokasi</th><th scope='col'>Tanggal</th><th scope='col'>Status</th><th scope='col'>Aksi</th></tr></thead><tbody>
         <?php if ($latestReports === []): ?>
         <tr class="empty-row"><td colspan="7">Belum ada laporan masuk.</td></tr>
@@ -100,7 +100,7 @@ $statusBadgeMap = [
             $badgeClass = $statusBadgeMap[$st] ?? '';
             $ts = strtotime((string) ($report['created_at'] ?? ''));
         ?>
-        <tr data-item data-cat="<?= Helper::e($st) ?>"><td><?= Helper::e($report['kode_laporan'] ?? '') ?></td><td><?= Helper::e($report['kode_barang'] ?? '') ?> · <?= Helper::e($report['nama_label'] ?? '') ?></td><td><?= Helper::e($report['nama_pelapor'] ?? '') ?></td><td><?= Helper::e($report['gedung'] ?? '') ?>, <?= Helper::e($report['nama_ruangan'] ?? '') ?></td><td><?= ($ts > 0) ? date('d M Y', $ts) : '-' ?></td><td><span class="badge <?= Helper::e($badgeClass) ?>"><i></i><?= Helper::e($st) ?></span></td><td class="actions"><div class="row"><a class="icon-btn" href="detail-laporan.php?id=<?= (int) ($report['id_laporan'] ?? 0) ?>" aria-label="Lihat detail" title="Lihat detail"><span class="material-symbols-rounded" aria-hidden="true">visibility</span></a></div></td></tr>
+        <tr data-item data-cat="<?= Helper::e($st) ?>"><td><?= Helper::e($report['kode_laporan'] ?? '') ?></td><td><?= Helper::e($report['kode_barang'] ?? '') ?> · <?= Helper::e($report['nama_label'] ?? '') ?></td><td><?= Helper::e($report['nama_pelapor'] ?? '') ?></td><td><?= Helper::e($report['gedung'] ?? '') ?>, <?= Helper::e($report['nama_ruangan'] ?? '') ?></td><td><?= ($ts > 0) ? date('d M Y', $ts) : '-' ?></td><td><span class="badge <?= Helper::e($badgeClass) ?>"><i></i><?= Helper::e($st) ?></span></td><td class="actions"><div class="row"><a class="icon-btn" href="<?= Helper::url('/pages/petugas/detail-laporan.php?id=' . (int) ($report['id_laporan'] ?? 0)) ?>" aria-label="Lihat detail" title="Lihat detail"><span class="material-symbols-rounded" aria-hidden="true">visibility</span></a></div></td></tr>
         <?php endforeach; ?>
         <?php endif; ?>
       </tbody></table></div>
