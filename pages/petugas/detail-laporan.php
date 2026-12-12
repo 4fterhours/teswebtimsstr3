@@ -2,7 +2,10 @@
 declare(strict_types=1);
 
 require_once __DIR__ . '/../../app/core/Auth.php';
+require_once __DIR__ . '/../../app/core/Helper.php';
+require_once __DIR__ . '/../../app/config/Constants.php';
 require_once __DIR__ . '/../../app/models/ReportModel.php';
+require_once __DIR__ . '/../../app/models/UserModel.php';
 require_once __DIR__ . '/../../app/controllers/PetugasController.php';
 
 $currentUser = Auth::guard(['Petugas']);
@@ -83,22 +86,14 @@ $assignmentDisplay = match (true) {
 $flashes = Helper::allFlash();
 
 $pageTitle = 'Detail Laporan ' . Helper::e($report['kode_laporan'] ?? '');
+$dataPage = 'petugas-detail';
+$basePath = '../../';
 $activeMenu = 'daftar-laporan';
+
+$petugasModel = new UserModel();
+$petugasList = $petugasModel->getByRole('Petugas');
 ?>
-<!doctype html>
-<html lang="id">
-<head>
-<meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1">
-<title><?= $pageTitle ?> | <?= APP_NAME ?></title>
-<meta name="description" content="<?= APP_NAME ?>: portal pelaporan kerusakan fasilitas kampus.">
-<link rel="preconnect" href="https://fonts.googleapis.com">
-<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
-<link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Rounded:opsz,wght,FILL,GRAD@24,400,0,0&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="../../assets/css/style.css">
-</head>
-<body data-page="petugas-detail" data-base="../../">
+<?php require __DIR__ . '/../../app/views/layouts/head.php'; ?>
 <div class="app">
 <?php require __DIR__ . '/../../app/views/layouts/sidebar.php'; ?>
 <div class="main">
@@ -183,6 +178,35 @@ $activeMenu = 'daftar-laporan';
     <div class="note" role="status"><span class="material-symbols-rounded" aria-hidden="true">info</span><span>Laporan ini berstatus <?= Helper::e($statusSaatIni) ?> dan tidak memerlukan verifikasi.</span></div>
   </div>
   <?php endif; ?>
+
+  <section class="card"><h2 class="t-headline-sm">Tugaskan Petugas</h2>
+    <?php if ($idLaporan !== null): ?>
+    <form class="card" method="post" action="detail-laporan.php">
+      <?= Helper::csrfField() ?>
+      <input type="hidden" name="action" value="assign_petugas">
+      <input type="hidden" name="id_laporan" value="<?= $idLaporan ?>">
+      <input type="hidden" name="return_to" value="<?= Helper::e('/pages/petugas/detail-laporan.php?id=' . $idLaporan) ?>">
+      <div class="field">
+        <label for="assign_petugas">Petugas</label>
+        <select class="select" id="assign_petugas" name="id_petugas">
+          <option value="">Pilih petugas</option>
+          <option value="0">Hapus penugasan petugas</option>
+          <?php foreach ($petugasList as $petugas): ?>
+            <option value="<?= (int) $petugas['id_user'] ?>" <?= ($report['id_petugas'] ?? 0) === (int) $petugas['id_user'] ? 'selected' : '' ?>>
+              <?= Helper::e($petugas['nama'] ?? '') ?> (<?= Helper::e($petugas['nim_nip'] ?? '') ?>)
+            </option>
+          <?php endforeach; ?>
+        </select>
+      </div>
+      <div class="actions" style="margin-top: 1rem;">
+        <button class="btn btn-primary" type="submit" data-confirm="Konfirmasi mengubah penugasan petugas?" data-confirm-title="Tugaskan Petugas">
+          <span class="material-symbols-rounded" aria-hidden="true">assignment_ind</span>Simpan Penugasan
+        </button>
+      </div>
+    </form>
+    <?php endif; ?>
+  </section>
+
   <section class="card"><h2 class="t-headline-sm">Riwayat Status</h2>
     <?php if ($history === []): ?>
     <div class="empty-state">
@@ -201,12 +225,8 @@ $activeMenu = 'daftar-laporan';
     <?php endif; ?>
   </section>
 </div>
-</div>
   </main>
-</div>
 </div>
 <?= Auth::userScript() ?>
 <script src="../../assets/js/app.js"></script>
 <script src="../../assets/js/pages/petugas/detail-laporan.js"></script>
-</body>
-</html>

@@ -364,6 +364,10 @@ Dokumen ini mencatat perkembangan implementasi fitur SIPERUSAK.
 
 ## C. Belum Dikerjakan
 
+### Modul Profil Pengguna (semua role)
+- [x] Profil dinamis untuk semua role (Mahasiswa, Petugas, Admin) — **selesai terintegrasi** pada `ProfileController.php` dengan parameter `$role` dan `$redirectUrl` dinamis; halaman `/pages/{role}/profil.php` terhubung ke database via `UserModel::findById()`; fitur update profil (nama, email, no_hp) dan ganti kata sandi sudah berfungsi dengan validasi server-side, CSRF, dan POST/Redirect/Get. Pengujian otomatis: password lama salah ditolak, konfirmasi beda ditolak, password baru berhasil diupdate.<br>
+&nbsp;&nbsp;&nbsp;Catatan: Perlu pengujian browser manual untuk memverifikasi alur lengkap pada tiap role (Mahasiswa, Petugas, Admin) di lingkungan XAMPP.
+
 ### Modul Mahasiswa
 - [x] Integrasi data real (`ReportModel`, `FacilityItemModel`) pada halaman mahasiswa (menggantikan data statis) — **selesai**; pengujian browser manual di XAMPP dikonfirmasi pengguna **PASS** (lihat bagian A).
 - [x] Integrasi `Uploader` untuk foto bukti laporan + pengiriman laporan end-to-end — **selesai**; pengujian browser manual di XAMPP dikonfirmasi pengguna **PASS** (lihat bagian A).
@@ -373,9 +377,11 @@ Dokumen ini mencatat perkembangan implementasi fitur SIPERUSAK.
 - [x] Verifikasi laporan (Menunggu → Diverifikasi/Ditolak) — **selesai; pengujian otomatis lulus dan pengujian browser manual XAMPP dikonfirmasi pengguna PASS** (lihat bagian A).
 - [x] Dashboard dinamis — **selesai pada tahap implementasi** (pengujian otomatis lulus, lihat bagian A); pengujian browser manual XAMPP masih **pending**.
 - [x] Data Barang: pagination server-side & penonaktifkan barang — **selesai** (pengujian otomatis lulus, lihat bagian A); **alur Nonaktifkan dari halaman Data Barang dan halaman Edit Barang lulus uji browser XAMPP (dikonfirmasi pengguna, 15 butir)**; sisa pengujian browser (pagination >10 di MySQL, status terlihat di katalog Admin, dst.) masih **pending**.
-- [ ] Update status laporan (Diproses/Selesai).
+- [x] Update status laporan (Diproses/Selesai) — **selesai terintegrasi** pada `ReportController.php` via aksi `process_report` dan `complete_report` (status Diproses/Selesai dengan validasi bahwa status sebelumnya harus Diverifikasi); halaman `pages/petugas/detail-laporan.php` menampilkan tombol Verifikasi/Ditolak, serta aksi "Proses" dan "Selesaikan" yang sudah mengirim POST dengan CSRF ke controller. Aksi sudah mengemas `id_laporan`, `status_laporan`, dan `catatan` (opsional untuk status Selesai); riwayat status sudah ditulis ke `report_status_history`. Pengujian otomatis: transisi berurutan Menunggu→Diverifikasi→Diproses→Selesai berhasil, status non-Diverifikasi ditolak.
+
+- [x] Assign petugas — **selesai terintegrasi** pada `PetugasController.php` via aksi `assign_petugas` dan `assign_laporan`; halaman `pages/admin/detail-laporan.php` menampilkan dropdown pilih petugas (terkirim via POST dengan CSRF), serta halaman `pages/petugas/detail-laporan.php` menunjukkan status penugasan ("Ditugaskan kepada Anda" / "Ditugaskan kepada [Nama]" / "Belum Ditugaskan"); relasi `id_petugas` pada tabel `reports` sudah terisi; pengujian otomatis: assign berhasil, petugas tidak boleh mengubah laporan yang ditugaskan kepada orang lain (halaman tetap terbuka untuk LIHAT), pembersihan data saat laporan ditolak.
+
 - [ ] Manajemen barang fasilitas (`FacilityItemModel`) — **penyimpanan tambah/edit belum diimplementasikan**: tombol Simpan pada halaman Tambah & Edit belum menyimpan perubahan (di luar cakupan pekerjaan ini; halaman Edit kini menampilkan data per `id`, tetapi penyimpanan belum ada). Termasuk dalam entri ini: minor UI yang ditunda — rapikan posisi tombol Simpan Perubahan & Nonaktifkan pada halaman Edit Barang (bukan kegagalan fungsionalitas).
-- [ ] Assign petugas.
 
 ### Infrastruktur & Pengujian
 - [ ] Endpoint JSON API (`/api`).

@@ -48,22 +48,11 @@ if ($lokasiBarang === '' || $lokasiBarang === ',') {
 $kondisiBarang = (string) ($item['kondisi'] ?? '');
 
 $pageTitle = 'Edit Barang';
+$dataPage = 'form-barang';
+$basePath = '../../';
 $activeMenu = 'data-barang';
 ?>
-<!doctype html>
-<html lang="id">
-<head>
-<meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1">
-<title><?= $pageTitle ?> | <?= APP_NAME ?></title>
-<meta name="description" content="<?= APP_NAME ?>: portal pelaporan kerusakan fasilitas kampus.">
-<link rel="preconnect" href="https://fonts.googleapis.com">
-<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
-<link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Rounded:opsz,wght,FILL,GRAD@24,400,0,0&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="../../assets/css/style.css?v=2">
-</head>
-<body data-page="form-barang" data-base="../../">
+<?php require __DIR__ . '/../../app/views/layouts/head.php'; ?>
 <div class="app">
 <?php require __DIR__ . '/../../app/views/layouts/sidebar.php'; ?>
 <div class="main">
@@ -72,6 +61,7 @@ $activeMenu = 'data-barang';
     <div class="page-head">
       <div class="titles"><h1 class="t-display-m">Edit Barang</h1><p class="secondary">Perbarui identitas, lokasi, atau kondisi barang <?= Helper::e($kodeBarang) ?>.</p></div>
     </div>
+
 <div class="split">
 <div class="card" style="gap:18px;padding:28px">
 <form id="item-form" data-done="Perubahan barang berhasil disimpan." novalidate style="display:contents">
@@ -94,9 +84,8 @@ $activeMenu = 'data-barang';
 </div>
   </main>
 </div>
-</div>
 <dialog id="confirm-dialog" aria-labelledby="dlg-title">
-  <h3 id="dlg-title" data-dialog-title>Konfirmasi tindakan</h3>
+  <h3 id="dlg-title" data-dialog-title="Konfirmasi tindakan">
   <p data-dialog-text></p>
   <div class="form-actions">
     <button type="button" class="btn btn-secondary" data-dialog-cancel>Batal</button>
@@ -105,5 +94,3 @@ $activeMenu = 'data-barang';
 </dialog>
 <?= Auth::userScript() ?>
 <script src="../../assets/js/app.js"></script>
-</body>
-</html>

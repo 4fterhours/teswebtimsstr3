@@ -23,17 +23,17 @@ final class ProfileController
         $this->users = $users ?? new UserModel();
     }
 
-    public function handle(): void
+    public function handle(string $role, string $redirectUrl): void
     {
         if ($_SERVER['REQUEST_METHOD'] !== 'POST') {
-            Helper::redirect('/pages/mahasiswa/profil.php');
+            Helper::redirect($redirectUrl);
         }
 
-        $user = Auth::guard([ROLE_MAHASISWA]);
+        $user = Auth::guard([$role]);
 
         if (!Helper::verifyCsrf($_POST['csrf_token'] ?? null)) {
             Helper::flash('error', 'Sesi formulir kedaluwarsa. Muat ulang halaman lalu coba lagi.');
-            Helper::redirect('/pages/mahasiswa/profil.php');
+            Helper::redirect($redirectUrl);
         }
 
         $action = (string) ($_POST['action'] ?? '');
@@ -54,7 +54,7 @@ final class ProfileController
             Helper::flash('error', 'Terjadi kesalahan. Silakan coba lagi.');
         }
 
-        Helper::redirect('/pages/mahasiswa/profil.php');
+        Helper::redirect($redirectUrl);
     }
 
     /**

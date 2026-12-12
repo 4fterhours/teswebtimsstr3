@@ -7,7 +7,7 @@ $role = $_SESSION['nama_role'] ?? 'Mahasiswa';
 
 // Pastikan BASE_URL tersedia (jika belum di-include oleh halaman induk, fallback ke penentuan via Constants.php)
 if (!defined('BASE_URL')) {
-    require_once __DIR__ . '/../config/Constants.php';
+    require_once __DIR__ . '/../../../app/config/Constants.php';
 }
 ?>
 <aside class="sidebar" id="sidebar" aria-label="Menu utama">

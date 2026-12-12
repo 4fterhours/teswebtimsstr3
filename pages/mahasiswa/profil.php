@@ -4,10 +4,11 @@ declare(strict_types=1);
 require_once __DIR__ . '/../../app/core/Auth.php';
 require_once __DIR__ . '/../../app/controllers/ProfileController.php';
 
-$currentUser = Auth::guard([ROLE_MAHASISWA]);
+$role = ROLE_MAHASISWA;
+$currentUser = Auth::guard([$role]);
 
 if ($_SERVER['REQUEST_METHOD'] === 'POST') {
-    (new ProfileController())->handle();
+    (new ProfileController())->handle($role, '/pages/mahasiswa/profil.php');
 }
 
 $userModel = new UserModel();
@@ -42,22 +43,12 @@ $initials = function_exists('mb_substr') ? mb_substr($initials, 0, 2, 'UTF-8') :
 $initials = $initials === '' ? '?' : $initials;
 
 $pageTitle = 'Profil Saya';
+$dataPage = 'profil';
+$basePath = '../../';
 $activeMenu = 'profil';
 ?>
-<!doctype html>
-<html lang="id">
-<head>
-<meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1">
-<title><?= $pageTitle ?> | <?= APP_NAME ?></title>
-<meta name="description" content="<?= APP_NAME ?>: portal pelaporan kerusakan fasilitas kampus.">
-<link rel="preconnect" href="https://fonts.googleapis.com">
-<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
-<link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Rounded:opsz,wght,FILL,GRAD@24,400,0,0&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="../../assets/css/style.css">
-</head>
-<body data-page="profil" data-base="../../">
+<?php require __DIR__ . '/../../app/views/layouts/head.php'; ?>
+
 <div class="app">
 <?php require __DIR__ . '/../../app/views/layouts/sidebar.php'; ?>
 <div class="main">
@@ -114,9 +105,5 @@ $activeMenu = 'profil';
         </form>
     </div>
   </main>
-</div>
-</div>
 <?= Auth::userScript() ?>
 <script src="../../assets/js/app.js"></script>
-</body>
-</html>

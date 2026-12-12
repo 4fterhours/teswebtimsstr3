@@ -69,6 +69,7 @@ final class AdminController
             '/pages/admin/data-barang.php',
             '/pages/admin/dashboard.php',
             '/pages/admin/manajemen-laporan.php',
+            '/pages/admin/detail-laporan.php',
         ];
         $returnTo = $_POST['return_to'] ?? '';
         if (is_string($returnTo) && !isset($this->redirectTarget) && in_array($returnTo, $allowed, true)) {
@@ -121,7 +122,7 @@ final class AdminController
             Helper::flash('error', 'Terjadi kesalahan. Silakan coba lagi.');
         }
 
-        Helper::redirect($this->redirectFor($action));
+        Helper::redirect($this->redirectTarget ?? $this->redirectFor($action));
     }
 
     // =================================================================

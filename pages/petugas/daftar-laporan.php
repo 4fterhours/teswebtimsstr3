@@ -57,6 +57,8 @@ $reports = $reportModel->all(array_merge($filters, [
 $flashes = Helper::allFlash();
 
 $pageTitle = 'Daftar Laporan';
+$dataPage = 'daftar-laporan';
+$basePath = '../../';
 $activeMenu = 'daftar-laporan';
 
 $statusBadgeMap = [
@@ -77,20 +79,7 @@ $emptyMessage = ($status === STATUS_LAPORAN_MENUNGGU && $search === '')
     ? 'Tidak ada laporan yang perlu diverifikasi saat ini.'
     : 'Tidak ada data yang cocok dengan pencarian Anda.';
 ?>
-<!doctype html>
-<html lang="id">
-<head>
-<meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1">
-<title><?= $pageTitle ?> | <?= APP_NAME ?></title>
-<meta name="description" content="<?= APP_NAME ?>: portal pelaporan kerusakan fasilitas kampus.">
-<link rel="preconnect" href="https://fonts.googleapis.com">
-<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
-<link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Rounded:opsz,wght,FILL,GRAD@24,400,0,0&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="../../assets/css/style.css">
-</head>
-<body data-page="daftar-laporan" data-base="../../">
+<?php require __DIR__ . '/../../app/views/layouts/head.php'; ?>
 <div class="app">
 <?php require __DIR__ . '/../../app/views/layouts/sidebar.php'; ?>
 <div class="main">
@@ -188,8 +177,5 @@ $emptyMessage = ($status === STATUS_LAPORAN_MENUNGGU && $search === '')
     </div>
   </main>
 </div>
-</div>
 <?= Auth::userScript() ?>
 <script src="../../assets/js/app.js"></script>
-</body>
-</html>
