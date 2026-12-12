@@ -62,9 +62,9 @@ $activeMenu = 'data-barang';
       <div class="titles"><h1 class="t-display-m">Edit Barang</h1><p class="secondary">Perbarui identitas, lokasi, atau kondisi barang <?= Helper::e($kodeBarang) ?>.</p></div>
     </div>
 
-<div class="split">
-<div class="card" style="gap:18px;padding:28px">
-<form id="item-form" data-done="Perubahan barang berhasil disimpan." novalidate style="display:contents">
+<div class="split form-barang">
+<div class="card">
+<form id="item-form" data-done="Perubahan barang berhasil disimpan." novalidate>
   <input type="hidden" name="id" value="<?= $idBarang ?>">
   <div class="field"><label for="f-jenis">Jenis Fasilitas</label><select class="select" id="f-jenis" name="jenis"><option value="">Pilih salah satu</option><?php $jenisOptions = ['AC', 'Proyektor', 'Komputer', 'Meja dan Kursi', 'Kran Air', 'Access Point']; foreach ($jenisOptions as $jenisOption): ?><option value="<?= Helper::e($jenisOption) ?>"<?= $jenisBarang === $jenisOption ? ' selected' : '' ?>><?= Helper::e($jenisOption) ?></option><?php endforeach; ?><?php if ($jenisBarang !== '' && !in_array($jenisBarang, $jenisOptions, true)): ?><option value="<?= Helper::e($jenisBarang) ?>" selected><?= Helper::e($jenisBarang) ?></option><?php endif; ?></select></div>
   <div class="field"><label for="f-lokasi">Lokasi Penempatan</label><select class="select" id="f-lokasi" name="lokasi"><option value="">Pilih salah satu</option><?php $lokasiOptions = ['Gedung A, Ruang 101', 'Gedung A, Ruang 201', 'Gedung B, Ruang Seminar', 'Gedung B, Lantai 2', 'Gedung C, Lantai 1', 'Laboratorium Komputer']; foreach ($lokasiOptions as $lokasiOption): ?><option value="<?= Helper::e($lokasiOption) ?>"<?= $lokasiBarang === $lokasiOption ? ' selected' : '' ?>><?= Helper::e($lokasiOption) ?></option><?php endforeach; ?><?php if ($lokasiBarang !== '-' && !in_array($lokasiBarang, $lokasiOptions, true)): ?><option value="<?= Helper::e($lokasiBarang) ?>" selected><?= Helper::e($lokasiBarang) ?></option><?php endif; ?></select></div>
@@ -73,12 +73,13 @@ $activeMenu = 'data-barang';
 <input class="input" id="f-nama" name="nama" type="text" placeholder="" value="<?= Helper::e($namaBarang) ?>"></div></div>
   <div class="field"><label for="f-kondisi">Kondisi Barang</label><select class="select" id="f-kondisi" name="kondisi"><option value="">Pilih kondisi</option><option value="<?= KONDISI_BAIK ?>"<?= $kondisiBarang === KONDISI_BAIK ? ' selected' : '' ?>>Baik</option><option value="<?= KONDISI_RINGAN ?>"<?= $kondisiBarang === KONDISI_RINGAN ? ' selected' : '' ?>>Rusak Ringan</option><option value="<?= KONDISI_BERAT ?>"<?= $kondisiBarang === KONDISI_BERAT ? ' selected' : '' ?>>Rusak Berat</option></select></div>
 </form>
-<div class="form-actions split">
-    <form method="post" action="edit-barang.php"><?= Helper::csrfField() ?><input type="hidden" name="action" value="deactivate_item"><input type="hidden" name="id_barang" value="<?= $idBarang ?>"><button type="submit" class="btn btn-danger" data-confirm="Barang yang pernah memiliki laporan tidak dihapus permanen, hanya dinonaktifkan agar riwayat tetap terjaga." data-confirm-title="Nonaktifkan barang <?= Helper::e($kodeBarang) ?>?"><span class="material-symbols-rounded" aria-hidden="true">block</span>Nonaktifkan Barang</button></form>
-    <div style="display:flex;gap:12px;flex-wrap:wrap"><a class="btn btn-secondary" href="data-barang.php">Batal</a><button class="btn btn-primary" type="submit" form="item-form"><span class="material-symbols-rounded" aria-hidden="true">save</span>Simpan Perubahan</button></div>
+<div class="form-actions justify-start">
+    <form method="post" action="edit-barang.php"><?= Helper::csrfField() ?><input type="hidden" name="action" value="deactivate_item"><input type="hidden" name="id_barang" value="<?= $idBarang ?>"><button type="submit" class="btn btn-danger" data-confirm="Barang yang pernah memiliki laporan tidak dihapus permanen, hanya dinonaktifkan agar riwayat tetap terjaga." data-confirm-title="Nonaktifkan barang <?= Helper::e($kodeBarang) ?>?" data-redirect="data-barang.php" data-done="Barang <?= Helper::e($kodeBarang) ?> dinonaktifkan."><span class="material-symbols-rounded" aria-hidden="true">block</span>Nonaktifkan Barang</button></form>
+    <a class="btn btn-secondary" href="data-barang.php">Batal</a>
+    <button class="btn btn-primary" type="submit" form="item-form"><span class="material-symbols-rounded" aria-hidden="true">save</span>Simpan Perubahan</button>
 </div>
 </div>
-<aside class="card"><h2 class="t-headline-sm">Riwayat Laporan Barang</h2><div class="stack-sm"><div class="mini-item"><div><div class="t-body-strong">LPR-2611-012</div><div class="t-caption muted">29 Nov 2026</div></div><span class="badge menunggu"><i></i>Menunggu</span></div>
+<aside class="card info-card"><h2 class="t-headline-sm">Riwayat Laporan Barang</h2><div class="stack-sm"><div class="mini-item"><div><div class="t-body-strong">LPR-2611-012</div><div class="t-caption muted">29 Nov 2026</div></div><span class="badge menunggu"><i></i>Menunggu</span></div>
 <div class="mini-item"><div><div class="t-body-strong">LPR-2610-002</div><div class="t-caption muted">28 Okt 2026</div></div><span class="badge selesai"><i></i>Selesai</span></div></div>
 <div class="note verified"><span class="material-symbols-rounded" aria-hidden="true">info</span><span>Barang yang pernah memiliki laporan tidak dapat dihapus permanen. Gunakan Nonaktifkan agar riwayat tetap terjaga.</span></div></aside>
 </div>

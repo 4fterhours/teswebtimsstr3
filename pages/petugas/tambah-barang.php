@@ -19,8 +19,9 @@ $activeMenu = 'data-barang';
     <div class="page-head">
       <div class="titles"><h1 class="t-display-m">Tambah Barang</h1><p class="secondary">Daftarkan barang baru agar dapat dipilih mahasiswa saat membuat laporan.</p></div>
     </div>
-<div class="split">
-<form class="card" id="item-form" data-done="Barang baru berhasil disimpan." novalidate style="gap:18px;padding:28px">
+<div class="split form-barang">
+  <div class="card">
+<form id="item-form" data-done="Barang baru berhasil disimpan." novalidate>
   <div class="field"><label for="f-jenis">Jenis Fasilitas</label><select class="select" id="f-jenis" name="jenis"><option value="">Pilih jenis fasilitas (AC, Proyektor, Komputer...)</option><option value="AC">AC</option><option value="Proyektor">Proyektor</option><option value="Komputer">Komputer</option><option value="Meja dan Kursi">Meja dan Kursi</option><option value="Kran Air">Kran Air</option><option value="Access Point">Access Point</option></select></div>
   <div class="field"><label for="f-lokasi">Lokasi Penempatan</label><select class="select" id="f-lokasi" name="lokasi"><option value="">Pilih gedung, lantai, dan ruangan</option><option value="Gedung A, Ruang 101">Gedung A, Ruang 101</option><option value="Gedung A, Ruang 201">Gedung A, Ruang 201</option><option value="Gedung B, Ruang Seminar">Gedung B, Ruang Seminar</option><option value="Gedung B, Lantai 2">Gedung B, Lantai 2</option><option value="Gedung C, Lantai 1">Gedung C, Lantai 1</option><option value="Laboratorium Komputer">Laboratorium Komputer</option></select></div>
   <div class="form-row"><div class="field"><label for="f-kode">Kode Inventaris</label>
@@ -29,7 +30,8 @@ $activeMenu = 'data-barang';
   <div class="field"><label for="f-kondisi">Kondisi Barang</label><select class="select" id="f-kondisi" name="kondisi"><option value="">Pilih kondisi (Sangat Baik, Baik, Cukup, Buruk)</option><option value="sangat-baik">Sangat Baik</option><option value="baik">Baik</option><option value="cukup">Cukup</option><option value="buruk">Buruk</option></select></div>
   <div class="form-actions"><a class="btn btn-secondary" href="data-barang.php">Batal</a><button class="btn btn-primary" type="submit"><span class="material-symbols-rounded" aria-hidden="true">save</span>Simpan Barang</button></div>
 </form>
-<aside class="card"><h2 class="t-headline-sm">Alur Pendataan Barang</h2><div class="hint-list"><div class="hint-item"><span class="num">1</span><span>Pilih jenis fasilitas yang tersedia.</span></div><div class="hint-item"><span class="num">2</span><span>Tentukan lokasi penempatan barang.</span></div><div class="hint-item"><span class="num">3</span><span>Masukkan kode inventaris dan identitas barang.</span></div><div class="hint-item"><span class="num">4</span><span>Simpan. Barang langsung dapat dipilih mahasiswa.</span></div></div></aside>
+  </div>
+  <aside class="card info-card"><h2 class="t-headline-sm">Alur Pendataan Barang</h2><div class="hint-list"><div class="hint-item"><span class="num">1</span><span>Pilih jenis fasilitas yang tersedia.</span></div><div class="hint-item"><span class="num">2</span><span>Tentukan lokasi penempatan barang.</span></div><div class="hint-item"><span class="num">3</span><span>Masukkan kode inventaris dan identitas barang.</span></div><div class="hint-item"><span class="num">4</span><span>Simpan. Barang langsung dapat dipilih mahasiswa.</span></div></div></aside>
 </div>
   </main>
 <?= Auth::userScript() ?>
