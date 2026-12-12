@@ -2,7 +2,10 @@
 declare(strict_types=1);
 
 require_once __DIR__ . '/../../app/core/Auth.php';
+require_once __DIR__ . '/../../app/core/Helper.php';
+require_once __DIR__ . '/../../app/config/Constants.php';
 require_once __DIR__ . '/../../app/models/ReportModel.php';
+require_once __DIR__ . '/../../app/models/UserModel.php';
 require_once __DIR__ . '/../../app/controllers/PetugasController.php';
 
 $currentUser = Auth::guard(['Petugas']);
