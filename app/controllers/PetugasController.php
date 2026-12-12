@@ -222,6 +222,7 @@ final class PetugasController
                 'reject_report' => $this->rejectReport($user),
                 'deactivate_item' => $this->deactivateItem(),
                 'activate_item' => $this->activateItem(),
+                'assign_petugas' => $this->assignPetugas($idLaporan = (int) ($_POST['id_laporan'] ?? 0), $user),
                 default => throw new InvalidArgumentException('Aksi tidak dikenal.'),
             };
         } catch (PDOException $exception) {
@@ -354,6 +355,52 @@ final class PetugasController
         }
 
         Helper::flash('success', 'Barang ' . $kode . ' berhasil diaktifkan.', 'success');
+    }
+
+    /**
+     * Tugaskan petugas ke laporan (petugas dapat mengubah penugasan
+     * hanya untuk laporan yang belum ditugaskan atau sudah ditugas kepada dirinya).
+     *
+     * @param array<string, mixed> $user
+     * @throws InvalidArgumentException|RuntimeException
+     */
+    private function assignPetugas(int $idLaporan, array $user): void
+    {
+        $report = $this->reports->find($idLaporan);
+        if ($report === null) {
+            Helper::flash('error', 'Laporan tidak ditemukan.', 'error');
+            return;
+        }
+
+        $currentPetugas = (int) ($report['id_petugas'] ?? 0);
+        $idUser = (int) ($user['id_user'] ?? 0);
+
+        if ($currentPetugas > 0 && $currentPetugas !== $idUser) {
+            Helper::flash('error', 'Anda hanya dapat mengubah penugasan pada laporan yang sudah ditugas kepada Anda.', 'error');
+            return;
+        }
+
+        $idPetugasRaw = $_POST['id_petugas'] ?? null;
+        $idPetugas = null;
+
+        if ($idPetugasRaw !== null && $idPetugasRaw !== '') {
+            $idPetugas = filter_var($idPetugasRaw, FILTER_VALIDATE_INT, ['options' => ['min_range' => 1]]);
+            if ($idPetugas === false || $idPetugas === null) {
+                Helper::flash('error', 'ID petugas tidak valid.', 'error');
+                return;
+            }
+            if ($idPetugas === $idUser) {
+                Helper::flash('info', 'Laporan sudah ditugaskan ke Anda.', 'info');
+                return;
+            }
+        }
+
+        $this->reports->assignPetugas($idLaporan, $idPetugas);
+
+        $msg = $idPetugas !== null
+            ? 'Petugas ditugaskan ke laporan ' . (string) ($report['kode_laporan'] ?? "ID $idLaporan") . '.'
+            : 'Penugasan petugas dihapus dari laporan ' . (string) ($report['kode_laporan'] ?? "ID $idLaporan") . '.';
+        Helper::flash('success', $msg);
     }
 
     /**

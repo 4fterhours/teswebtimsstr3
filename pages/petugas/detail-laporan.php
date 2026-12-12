@@ -86,9 +86,9 @@ $pageTitle = 'Detail Laporan ' . Helper::e($report['kode_laporan'] ?? '');
 $dataPage = 'petugas-detail';
 $basePath = '../../';
 $activeMenu = 'daftar-laporan';
-?>
-<?php require __DIR__ . '/../../app/views/layouts/head.php'; ?>
-$basePath = '../../';
+
+$petugasModel = new UserModel();
+$petugasList = $petugasModel->getByRole('Petugas');
 ?>
 <?php require __DIR__ . '/../../app/views/layouts/head.php'; ?>
 <div class="app">
@@ -175,6 +175,35 @@ $basePath = '../../';
     <div class="note" role="status"><span class="material-symbols-rounded" aria-hidden="true">info</span><span>Laporan ini berstatus <?= Helper::e($statusSaatIni) ?> dan tidak memerlukan verifikasi.</span></div>
   </div>
   <?php endif; ?>
+
+  <section class="card"><h2 class="t-headline-sm">Tugaskan Petugas</h2>
+    <?php if ($idLaporan !== null): ?>
+    <form class="card" method="post" action="detail-laporan.php">
+      <?= Helper::csrfField() ?>
+      <input type="hidden" name="action" value="assign_petugas">
+      <input type="hidden" name="id_laporan" value="<?= $idLaporan ?>">
+      <input type="hidden" name="return_to" value="<?= Helper::e('/pages/petugas/detail-laporan.php?id=' . $idLaporan) ?>">
+      <div class="field">
+        <label for="assign_petugas">Petugas</label>
+        <select class="select" id="assign_petugas" name="id_petugas">
+          <option value="">Pilih petugas</option>
+          <option value="0">Hapus penugasan petugas</option>
+          <?php foreach ($petugasList as $petugas): ?>
+            <option value="<?= (int) $petugas['id_user'] ?>" <?= ($report['id_petugas'] ?? 0) === (int) $petugas['id_user'] ? 'selected' : '' ?>>
+              <?= Helper::e($petugas['nama'] ?? '') ?> (<?= Helper::e($petugas['nim_nip'] ?? '') ?>)
+            </option>
+          <?php endforeach; ?>
+        </select>
+      </div>
+      <div class="actions" style="margin-top: 1rem;">
+        <button class="btn btn-primary" type="submit" data-confirm="Konfirmasi mengubah penugasan petugas?" data-confirm-title="Tugaskan Petugas">
+          <span class="material-symbols-rounded" aria-hidden="true">assignment_ind</span>Simpan Penugasan
+        </button>
+      </div>
+    </form>
+    <?php endif; ?>
+  </section>
+
   <section class="card"><h2 class="t-headline-sm">Riwayat Status</h2>
     <?php if ($history === []): ?>
     <div class="empty-state">
