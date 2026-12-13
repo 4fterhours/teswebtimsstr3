@@ -266,9 +266,9 @@ date_default_timezone_set(APP_TIMEZONE);
 // Kontak layanan
 // ---------------------------------------------------------------------
 if (!defined('CONTACT_PHONE')) {
-    define('CONTACT_PHONE', '');
+    define('CONTACT_PHONE', '+6281234567890');
 }
 
 if (!defined('CONTACT_EMAIL')) {
-    define('CONTACT_EMAIL', 'sipusak@kampus.ac.id');
+    define('CONTACT_EMAIL', 'sigap@kampus.ac.id');
 }

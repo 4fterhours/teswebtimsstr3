@@ -231,18 +231,26 @@
 
     const toggle = () => {
       const isOpen = dropdown.hasAttribute("hidden");
-      if (isOpen) {
-        dropdown.removeAttribute("hidden");
-        btn.setAttribute("aria-expanded", "true");
-        setTimeout(() => {
-          if (countBadge) countBadge.style.display = "none";
-          if (marker) marker.classList.remove("new");
-        }, 100);
-      } else {
-        dropdown.setAttribute("hidden", "");
-        btn.setAttribute("aria-expanded", "false");
-      }
-    };
+       if (isOpen) {
+           dropdown.removeAttribute("hidden");
+           btn.setAttribute("aria-expanded", "true");
+
+    // simpan sebagai sudah dibaca begitu panel dibuka
+           let maxId = 0;
+           items.forEach((item) => {
+            const id = parseInt(item.dataset.id, 10);
+            if (id > maxId) maxId = id;
+    });
+    try {
+      localStorage.setItem(storageKey, String(maxId));
+    } catch (e) { /* localStorage tidak tersedia */ }
+     if (countBadge) countBadge.style.display = "none";
+     if (marker) marker.classList.remove("new");
+   } else {
+      dropdown.setAttribute("hidden", "");
+      btn.setAttribute("aria-expanded", "false");
+    }
+  };
 
     applyUnread();
 

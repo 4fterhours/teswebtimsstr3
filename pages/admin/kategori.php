@@ -84,7 +84,7 @@ $flashes = Helper::allFlash();
       <div class="acc-header-left">
         <span class="material-symbols-rounded acc-chevron" aria-hidden="true">chevron_right</span>
         <span><?= Helper::e($namaKategori) ?></span>
-        <?= $aktif ? '<span class="pill aktif">Aktif</span>' : '<span class="pill">Nonaktif</span>' ?>
+        <?= $aktif ? '' : '<span class="pill">Nonaktif</span>' ?>
       </div>
       <div class="acc-header-left">
         <span class="acc-badge"><?= count($jenisList) ?> Jenis Fasilitas</span>
