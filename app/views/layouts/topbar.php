@@ -42,17 +42,14 @@ if ($role === 'Mahasiswa') {
 
 // Notifikasi
 $notifications = [];
-$hasNewNotifications = false;
 if (Auth::check()) {
     try {
         require_once APP_ROOT . '/app/models/ReportModel.php';
         $reportModel = new ReportModel();
         $notifications = $reportModel->notifications($topbarUserId, $role, 10);
-        $hasNewNotifications = $reportModel->hasNewNotifications($topbarUserId, $role);
     } catch (Throwable $e) {
         error_log('Notification error: ' . $e->getMessage());
         $notifications = [];
-        $hasNewNotifications = false;
     }
 }
 
@@ -81,15 +78,17 @@ $notificationCount = count($notifications);
             <button id="notification-close" class="close-btn" type="button" aria-label="Tutup notifikasi">×</button>
           </div>
 <ul class="notification-list">
-            <?php foreach (array_reverse($notifications) as $notif):
+            <?php foreach ($notifications as $notif):
               $detailPage = match($role) {
                   'Mahasiswa' => 'mahasiswa/detail-laporan.php',
                   'Petugas' => 'petugas/detail-laporan.php',
                   default => 'admin/detail-laporan.php',
               };
-              $isActive = ($notif['status_laporan'] === 'Menunggu' || $notif['status_laporan'] === 'Diverifikasi' || $notif['status_laporan'] === 'Diproses');
+              $desc = ($notif['status_baru'] === 'Menunggu' && $notif['status_sebelumnya'] === null)
+                  ? 'Laporan baru'
+                  : "Status laporan menjadi {$notif['status_baru']}";
             ?>
-              <li class="notification-item<?= $isActive ? ' is-unread' : '' ?>">
+              <li class="notification-item" data-id="<?= $notif['id_riwayat'] ?>">
                 <a href="<?= BASE_URL ?>/pages/<?= htmlspecialchars($detailPage) ?>?id=<?= $notif['id_laporan'] ?>"
                    class="notification-link"
                    role="menuitem">
@@ -97,7 +96,7 @@ $notificationCount = count($notifications);
                      <span class="notification-kode"><?= htmlspecialchars($notif['kode_laporan']) ?></span>
                      <span class="notification-time"><?= htmlspecialchars(topbar_relativeTime($notif['created_at'])) ?></span>
                    </span>
-                   <span class="notification-desc"><?= htmlspecialchars($notif['deskripsi']) ?></span>
+                   <span class="notification-desc"><?= htmlspecialchars($desc) ?></span>
                 </a>
               </li>
             <?php endforeach; ?>

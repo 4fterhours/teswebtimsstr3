@@ -186,14 +186,19 @@ $activeMenu = 'data-barang';
               <td class="actions">
                 <div class="row">
                   <a class="icon-btn" href="edit-barang.php?id=<?= (int)($item['id_barang'] ?? 0) ?>" title="Edit"><span class="material-symbols-rounded" aria-hidden="true">edit</span></a>
-                  <form method="post" action="data-barang.php" style="display:inline" onsubmit="return confirm('Yakin untuk mengubah status barang ini?');">
+<form method="post" action="data-barang.php" style="display:inline">
                     <?= Helper::csrfField() ?>
                     <input type="hidden" name="action" value="<?= $isActive ? 'deactivate_item' : 'activate_item' ?>">
                     <input type="hidden" name="id_barang" value="<?= (int)($item['id_barang'] ?? 0) ?>">
-                    <button type="submit" class="icon-btn" aria-label="<?= $isActive ? 'Nonaktifkan barang' : 'Aktifkan barang' ?>" title="<?= $isActive ? 'Nonaktifkan barang' : 'Aktifkan barang' ?>">
+                    <button type="submit" class="icon-btn" data-confirm
+                            data-confirm-title="Konfirmasi perubahan status"
+                            data-confirm="Yakin untuk mengubah status barang ini?"
+                            data-confirm-ok="Ya, ubah status"
+                            aria-label="<?= $isActive ? 'Nonaktifkan barang' : 'Aktifkan barang' ?>"
+                            title="<?= $isActive ? 'Nonaktifkan barang' : 'Aktifkan barang' ?>">
                       <span class="material-symbols-rounded" aria-hidden="true"><?= $isActive ? 'block' : 'check_circle' ?></span>
                     </button>
-                  </form>
+                    </form>
                 </div>
               </td>
             </tr>

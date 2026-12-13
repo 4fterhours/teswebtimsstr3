@@ -395,7 +395,7 @@ Pada detail laporan, tampilkan urutan:
 
 ### 8.10 Accordion Komponen (Lokasi & Kategori)
 
-SIPERUSAK menggunakan komponen accordion untuk menampilkan data bertingkat agar antarmuka tetap bersih dan terstruktur.
+SIGAP menggunakan komponen accordion untuk menampilkan data bertingkat agar antarmuka tetap bersih dan terstruktur.
 
 #### Ketentuan Desain:
 - **Hierarki Lokasi Kampus:** Gedung → Lantai → Ruangan.

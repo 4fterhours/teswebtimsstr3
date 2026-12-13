@@ -605,17 +605,19 @@ final class ReportModel
     }
 
 /**
-     * Notifikasi berdasarkan role user.
+     * Notifikasi berdasarkan role user dari report_status_history.
      *
-     * - Mahasiswa: perubahan status pada laporan miliknya.
-     * - Petugas: laporan yang ditugaskan kepadanya dan perubahan statusnya.
-     * - Admin: keduanya.
-     * Aksi yang dilakukan oleh user itu sendiri tidak ditampilkan.
+     * - Mahasiswa: h.id_user = pelapor, h.id_laporan miliknya.
+     * - Petugas: h.id_user = pelapor (bukan penanya), r.id_petugas = dia.
+     * - Admin: semua.
+     * - Aksi user yang sama tidak ditampilkan.
+     * - Semua status termasuk Selesai dan Ditolak.
+     * - h.created_at = waktu perubahan status.
      *
      * @param int    $idUser   ID user yang login.
      * @param string $role     Role user (Mahasiswa, Petugas, Admin).
      * @param int    $limit    Batas maksimal hasil (default 10).
-     * @return array<int, array{id_laporan: int, kode_laporan: string, nama_jabaran: string, status_laporan: string, deskripsi: string, created_at: string}>
+     * @return array<int, array{id_riwayat: int, id_laporan: int, kode_laporan: string, status_baru: string, status_sebelumnya: ?string, created_at: string}>
      */
     public function notifications(int $idUser, string $role, int $limit = 10): array
     {
@@ -623,78 +625,35 @@ final class ReportModel
         $params = [];
 
         if ($role === ROLE_MAHASISWA) {
-            $whereParts[] = 'r.id_pelapor = :idMahasiswa';
-            $params[':idMahasiswa'] = $idUser;
+            $whereParts[] = 'r.id_pelapor = :idUser';
         } elseif ($role === ROLE_PETUGAS) {
-            $whereParts[] = 'r.id_petugas = :idPetugas';
-            $params[':idPetugas'] = $idUser;
+            $whereParts[] = 'r.id_petugas = :idUser';
+            $whereParts[] = 'h.id_user != :idUser';
         } elseif ($role === ROLE_ADMIN) {
-            $whereParts[] = '1 = 1';
         } else {
             return [];
         }
 
-        $whereParts[] = 'r.status_laporan != :excludeStatus';
-        $params[':excludeStatus'] = STATUS_LAPORAN_SELESAI;
         $params[':limit'] = $limit;
+        $params[':idUser'] = $idUser;
 
-        $sql = 'SELECT v.id_laporan, v.kode_laporan,
-                        COALESCE(v.nama_pelapor, v.nama_petugas) AS nama_jabaran,
-                        v.status_laporan, v.deskripsi, v.created_at
-                FROM v_laporan_detail v
-                INNER JOIN reports r ON r.id_laporan = v.id_laporan
+        $sql = 'SELECT h.id_riwayat, h.id_laporan, v.kode_laporan,
+                        h.status_baru, h.status_sebelumnya, h.created_at
+                FROM report_status_history h
+                INNER JOIN reports r ON r.id_laporan = h.id_laporan
+                INNER JOIN v_laporan_detail v ON v.id_laporan = h.id_laporan
                 WHERE ' . implode(' AND ', $whereParts) . '
-                ORDER BY v.created_at DESC
+                ORDER BY h.created_at DESC, h.id_riwayat DESC
                 LIMIT :limit';
 
         $statement = $this->pdo->prepare($sql);
-        $statement->bindValue(':excludeStatus', STATUS_LAPORAN_SELESAI);
         $statement->bindValue(':limit', $limit, PDO::PARAM_INT);
         foreach ($params as $key => $val) {
-            if ($key === ':limit' || $key === ':excludeStatus') continue;
             $statement->bindValue($key, $val, PDO::PARAM_INT);
         }
         $statement->execute();
 
         return $statement->fetchAll();
-    }
-
-    /**
-     * Cek apakah ada notifikasi baru untuk user tertentu.
-     * Penggunaan localStorage di sisi klien akan menyimpan titik
-     * penanda terakhir, jadi method ini cek dasar saja.
-     *
-     * @return bool
-     */
-    public function hasNewNotifications(int $idUser, string $role): bool
-    {
-        $whereParts = [];
-        $params = [];
-
-        if ($role === ROLE_MAHASISWA) {
-            $whereParts[] = 'r.id_pelapor = :idMahasiswa';
-            $params[':idMahasiswa'] = $idUser;
-        } elseif ($role === ROLE_PETUGAS) {
-            $whereParts[] = 'r.id_petugas = :idPetugas';
-            $params[':idPetugas'] = $idUser;
-        } elseif ($role === ROLE_ADMIN) {
-            $whereParts[] = '1 = 1';
-        } else {
-            return false;
-        }
-
-        $whereParts[] = 'r.status_laporan != :excludeStatus';
-        $params[':excludeStatus'] = STATUS_LAPORAN_SELESAI;
-
-        $sql = 'SELECT COUNT(*) AS cnt FROM reports r WHERE ' . implode(' AND ', $whereParts);
-
-        $statement = $this->pdo->prepare($sql);
-        foreach ($params as $key => $val) {
-            $statement->bindValue($key, $val, is_int($val) ? PDO::PARAM_INT : PDO::PARAM_STR);
-        }
-        $statement->execute();
-
-        return (int) $statement->fetchColumn() > 0;
     }
 
     // =================================================================

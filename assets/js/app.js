@@ -1,4 +1,4 @@
-/* SIGAP - interaksi sisi klien (terintegrasi PHP) */
+/* SIGAP - client-side interactions (integrated PHP) */
 (function () {
   "use strict";
 
@@ -172,6 +172,8 @@
     const dropdown = $("#notification-dropdown");
     const closeBtn = $("#notification-close");
     const marker = $("#notification-marker");
+    const items = $$(".notification-item");
+    const storageKey = "notification-seen-" + (window.CURRENT_USER?.id_user || 0);
 
     if (!btn || !dropdown) return;
 
@@ -186,9 +188,33 @@
       }
     }
 
+    function applyUnread() {
+      let lastSeen = 0;
+      try {
+        const val = localStorage.getItem(storageKey);
+        if (val !== null) lastSeen = parseInt(val, 10);
+      } catch (e) { /* localStorage tidak tersedia */ }
+
+      items.forEach((item) => {
+        const id = parseInt(item.dataset.id, 10);
+        if (id > lastSeen) {
+          item.classList.add("is-unread");
+        } else {
+          item.classList.remove("is-unread");
+        }
+      });
+    }
+
     function markRead() {
-      const items = $$(".notification-item.is-unread");
-      items.forEach((item) => item.classList.remove("is-unread"));
+      let maxId = 0;
+      items.forEach((item) => {
+        const id = parseInt(item.dataset.id, 10);
+        if (id > maxId) maxId = id;
+        item.classList.remove("is-unread");
+      });
+      try {
+        localStorage.setItem(storageKey, String(maxId));
+      } catch (e) { /* localStorage tidak tersedia */ }
       if (marker) marker.classList.remove("new");
     }
 
@@ -197,17 +223,17 @@
       if (isOpen) {
         dropdown.removeAttribute("hidden");
         btn.setAttribute("aria-expanded", "true");
-        markRead();
         setTimeout(() => {
-          try {
-            localStorage.setItem("notification-seen-" + (window.CURRENT_USER?.id_user || 0), Date.now().toString());
-            const countEl = $("#notification-count");
-            if (countEl) {
-              countEl.textContent = "0";
-              countEl.style.display = "none";
+          const countEl = $("#notification-count");
+          const count = countEl ? parseInt(countEl.textContent, 10) : 0;
+          if (count > 0) {
+            markRead();
+            const newCountEl = $("#notification-count");
+            if (newCountEl) {
+              newCountEl.style.display = "none";
             }
-            updateMarker();
-          } catch (e) { /* localStorage tidak tersedia */ }
+          }
+          updateMarker();
         }, 100);
       } else {
         dropdown.setAttribute("hidden", "");
@@ -215,6 +241,7 @@
       }
     };
 
+    applyUnread();
     updateMarker();
 
     btn.addEventListener("click", (e) => {
