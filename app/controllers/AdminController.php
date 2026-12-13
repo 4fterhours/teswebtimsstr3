@@ -68,6 +68,10 @@ final class AdminController
             '/pages/admin/kategori.php',
             '/pages/admin/data-barang.php',
             '/pages/admin/tambah-barang.php',
+            '/pages/admin/form-kategori.php',
+            '/pages/admin/form-jenis.php',
+            '/pages/admin/form-mahasiswa.php',
+            '/pages/admin/form-petugas.php',
             '/pages/admin/dashboard.php',
             '/pages/admin/manajemen-laporan.php',
             '/pages/admin/detail-laporan.php',
@@ -132,11 +136,23 @@ final class AdminController
 
     private function storeCategory(): void
     {
-        $this->master->createCategory([
+        $data = [
             'nama_kategori' => (string) ($_POST['nama'] ?? ''),
             'deskripsi'     => (string) ($_POST['deskripsi'] ?? ''),
             'status_aktif'  => (string) ($_POST['status'] ?? 'Aktif'),
-        ]);
+        ];
+
+        $_SESSION['admin_category_old'] = [
+            'nama'      => $data['nama_kategori'],
+            'deskripsi' => $data['deskripsi'],
+            'status'    => $data['status_aktif'],
+        ];
+        $this->redirectTarget = '/pages/admin/form-kategori.php';
+
+        $this->master->createCategory($data);
+
+        unset($_SESSION['admin_category_old']);
+        $this->redirectTarget = '/pages/admin/kategori.php';
 
         Helper::flash('success', 'Kategori baru disimpan.');
     }
@@ -149,11 +165,23 @@ final class AdminController
             throw new InvalidArgumentException('Kategori tidak ditemukan.');
         }
 
-        $this->master->updateCategory($id, [
+        $data = [
             'nama_kategori' => (string) ($_POST['nama'] ?? ''),
             'deskripsi'     => (string) ($_POST['deskripsi'] ?? ''),
             'status_aktif'  => (string) ($_POST['status'] ?? 'Aktif'),
-        ]);
+        ];
+
+        $this->redirectTarget = '/pages/admin/form-kategori.php?id=' . $id;
+        $_SESSION['admin_category_edit_old'] = [
+            'nama'      => $data['nama_kategori'],
+            'deskripsi' => $data['deskripsi'],
+            'status'    => $data['status_aktif'],
+        ];
+
+        $this->master->updateCategory($id, $data);
+
+        unset($_SESSION['admin_category_edit_old']);
+        $this->redirectTarget = '/pages/admin/kategori.php';
 
         Helper::flash('success', 'Kategori berhasil diperbarui.');
     }
@@ -302,13 +330,26 @@ final class AdminController
 
     private function storeFacilityType(): void
     {
-        $this->master->createFacilityType([
+        $data = [
             'id_kategori'  => (int) ($_POST['id_kategori'] ?? 0),
             'nama_fasilitas' => (string) ($_POST['nama'] ?? ''),
             'deskripsi'    => (string) ($_POST['deskripsi'] ?? ''),
             'icon'         => (string) ($_POST['icon'] ?? 'build'),
             'status_aktif' => (string) ($_POST['status'] ?? 'Aktif'),
-        ]);
+        ];
+
+        $_SESSION['admin_jenis_old'] = [
+            'id_kategori' => $data['id_kategori'],
+            'nama'        => $data['nama_fasilitas'],
+            'deskripsi'   => $data['deskripsi'],
+            'status'      => $data['status_aktif'],
+        ];
+        $this->redirectTarget = '/pages/admin/form-jenis.php';
+
+        $this->master->createFacilityType($data);
+
+        unset($_SESSION['admin_jenis_old']);
+        $this->redirectTarget = '/pages/admin/kategori.php';
 
         Helper::flash('success', 'Jenis fasilitas baru disimpan.');
     }
@@ -321,13 +362,26 @@ final class AdminController
             throw new InvalidArgumentException('Jenis fasilitas tidak ditemukan.');
         }
 
-        $this->master->updateFacilityType($id, [
+        $data = [
             'id_kategori'  => (int) ($_POST['id_kategori'] ?? 0),
             'nama_fasilitas' => (string) ($_POST['nama'] ?? ''),
             'deskripsi'    => (string) ($_POST['deskripsi'] ?? ''),
             'icon'         => (string) ($_POST['icon'] ?? 'build'),
             'status_aktif' => (string) ($_POST['status'] ?? 'Aktif'),
-        ]);
+        ];
+
+        $this->redirectTarget = '/pages/admin/form-jenis.php?id=' . $id;
+        $_SESSION['admin_jenis_edit_old'] = [
+            'id_kategori' => $data['id_kategori'],
+            'nama'        => $data['nama_fasilitas'],
+            'deskripsi'   => $data['deskripsi'],
+            'status'      => $data['status_aktif'],
+        ];
+
+        $this->master->updateFacilityType($id, $data);
+
+        unset($_SESSION['admin_jenis_edit_old']);
+        $this->redirectTarget = '/pages/admin/kategori.php';
 
         Helper::flash('success', 'Jenis fasilitas berhasil diperbarui.');
     }
