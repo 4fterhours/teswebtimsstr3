@@ -17,9 +17,12 @@
     if (!isTargetPage) return;
     const a = document.createElement("a");
     a.className = "fab-phone";
-    a.href = "tel:" + phone;
-    a.setAttribute("aria-label", "Hubungi petugas: " + phone);
-    a.setAttribute("role", "button");
+    // wa.me hanya menerima angka, awalan 0 diganti 62
+    const waNumber = phone.replace(/\D/g, "").replace(/^0/, "62");
+    a.href = "https://wa.me/" + waNumber;
+    a.target = "_blank";
+    a.rel = "noopener noreferrer";
+    a.setAttribute("aria-label", "Hubungi petugas lewat WhatsApp");
     a.setAttribute("tabindex", "0");
     a.innerHTML = '<span class="material-symbols-rounded" aria-hidden="true">phone</span>';
     document.body.appendChild(a);
