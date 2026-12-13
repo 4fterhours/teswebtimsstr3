@@ -262,6 +262,8 @@
     if (closeBtn) {
       closeBtn.addEventListener("click", () => {
         markRead();
+        dropdown.setAttribute("hidden", "");
+        btn.setAttribute("aria-expanded", "false");
       });
     }
 

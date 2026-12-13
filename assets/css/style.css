@@ -1461,11 +1461,12 @@ body[data-page="form-barang"] .card.info-card .hint-item .num {
 @media (max-width: 600px) {
   .notification-dropdown {
     position: fixed;
+    top: 72px;
+    bottom: auto;
     left: 12px;
     right: 12px;
-    bottom: 64px;
     width: auto;
-    max-width: none;
+    max-height: 55vh;
   }
 }
 
