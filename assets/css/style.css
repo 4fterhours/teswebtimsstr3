@@ -1639,3 +1639,20 @@ body[data-page="form-barang"] .card.info-card .hint-item .num {
 }
 
 .form-narrow { max-width: 640px; width: 100%; }
+
+/* Angka pada Alur Pendataan Barang: teks biasa */
+.info-card .hint-item .num {
+  background: transparent !important;
+  color: var(--text-muted) !important;
+  width: 16px;
+  height: auto;
+  border-radius: 0;
+  justify-content: flex-start;
+  font-size: 13px;
+  line-height: 20px;
+}
+
+
+.info-card .hint-item .num::after {
+  content: ".";
+}
