@@ -2,7 +2,7 @@
 /*
  * SIGAP - Topbar Partials
  */
-$title = $pageTitle ?? APP_NAME;
+$title = $pageTitle ?? 'SIGAP';
 $role = $_SESSION['nama_role'] ?? '';
 $nama = $_SESSION['nama'] ?? 'User';
 $inisial = substr($nama, 0, 1);

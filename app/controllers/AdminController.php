@@ -67,6 +67,7 @@ final class AdminController
             '/pages/admin/lokasi.php',
             '/pages/admin/kategori.php',
             '/pages/admin/data-barang.php',
+            '/pages/admin/tambah-barang.php',
             '/pages/admin/dashboard.php',
             '/pages/admin/manajemen-laporan.php',
             '/pages/admin/detail-laporan.php',
@@ -385,6 +386,15 @@ final class AdminController
         $namaLabel = trim((string) ($_POST['nama_label'] ?? ''));
         $kondisi = (string) ($_POST['kondisi'] ?? KONDISI_BAIK);
 
+        $_SESSION['admin_item_old'] = [
+            'id_kategori' => $idKategori,
+            'id_jenis'    => $idJenis,
+            'id_lokasi'   => $idLokasi,
+            'kode_barang' => $kodeBarang,
+            'nama_label'  => $namaLabel,
+            'kondisi'     => $kondisi,
+        ];
+
         if ($idKategori <= 0 || $idJenis <= 0 || $idLokasi <= 0) {
             throw new InvalidArgumentException('Kategori, jenis fasilitas, dan lokasi wajib dipilih.');
         }
@@ -430,6 +440,9 @@ final class AdminController
             'created_by'   => $createdBy,
         ]);
 
+        unset($_SESSION['admin_item_old']);
+        $this->redirectTarget = '/pages/admin/data-barang.php';
+
         Helper::flash('success', 'Barang berhasil ditambahkan.');
     }
 
@@ -448,6 +461,17 @@ final class AdminController
         $kodeBarang = trim((string) ($_POST['kode_barang'] ?? ''));
         $namaLabel = trim((string) ($_POST['nama_label'] ?? ''));
         $kondisi = (string) ($_POST['kondisi'] ?? KONDISI_BAIK);
+
+        // Gagal validasi: tetap di halaman edit dengan isian dipertahankan.
+        $this->redirectTarget = '/pages/admin/edit-barang.php?id=' . $id;
+        $_SESSION['admin_item_edit_old'] = [
+            'id_kategori' => $idKategori,
+            'id_jenis'    => $idJenis,
+            'id_lokasi'   => $idLokasi,
+            'kode_barang' => $kodeBarang,
+            'nama_label'  => $namaLabel,
+            'kondisi'     => $kondisi,
+        ];
 
         if ($idKategori <= 0 || $idJenis <= 0 || $idLokasi <= 0) {
             throw new InvalidArgumentException('Kategori, jenis fasilitas, dan lokasi wajib dipilih.');
@@ -485,6 +509,9 @@ final class AdminController
             'nama_label'  => $namaLabel,
             'kondisi'     => $kondisi,
         ]);
+
+        unset($_SESSION['admin_item_edit_old']);
+        $this->redirectTarget = '/pages/admin/data-barang.php';
 
         Helper::flash('success', 'Barang berhasil diperbarui.');
     }
