@@ -73,7 +73,7 @@ $flashes = Helper::allFlash();
       </div>
     <?php endif; ?>
     <div class="page-head">
-      <div class="titles"><h1 class="t-display-m">Data Petugas</h1><p class="secondary">Kelola akun petugas sarana dan prasarana.</p></div>
+      <div class="titles"><h1 class="t-display-m">Data Petugas</h1></div>
       <div class="actions"><a class="btn btn-primary" href="<?= Helper::url('/pages/admin/form-petugas.php') ?>"><span class="material-symbols-rounded" aria-hidden="true">add</span> Tambah Petugas</a></div>
     </div>
 <div data-filter-scope class="stack">

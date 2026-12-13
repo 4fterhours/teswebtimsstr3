@@ -71,7 +71,7 @@ $activeMenu = 'data-petugas';
       </div>
     <?php endif; ?>
 
-    <div class="card">
+    <div class="card form-narrow">
 <form id="form-petugas" method="post" action="<?= Helper::url('/pages/admin/form-petugas.php' . ($isEdit ? '?id=' . $editId : '')) ?>">
   <?= Helper::csrfField() ?>
   <?php if ($isEdit): ?>

@@ -71,7 +71,7 @@ $activeMenu = 'data-mahasiswa';
       </div>
     <?php endif; ?>
 
-    <div class="card">
+    <div class="card form-narrow">
 <form id="form-mahasiswa" method="post" action="<?= Helper::url('/pages/admin/form-mahasiswa.php' . ($isEdit ? '?id=' . $editId : '')) ?>">
   <?= Helper::csrfField() ?>
   <?php if ($isEdit): ?>

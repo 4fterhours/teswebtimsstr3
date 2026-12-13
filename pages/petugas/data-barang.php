@@ -48,7 +48,7 @@ $activeMenu = 'data-barang';
   <?php require __DIR__ . '/../../app/views/layouts/topbar.php'; ?>
   <main class="content">
     <div class="page-head">
-      <div class="titles"><h1 class="t-display-m">Data Barang</h1><p class="secondary">Daftar semua barang fasilitas kampus untuk pemantauan administrasi.</p></div>
+      <div class="titles"><h1 class="t-display-m">Data Barang</h1></div>
     </div>
 
     <section class="filter-card">

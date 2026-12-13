@@ -58,7 +58,6 @@ $notificationCount = count($notifications);
 <header class="topbar">
     <div class="topbar-left">
       <button class="icon-btn menu-btn" type="button" aria-label="Buka menu" aria-expanded="false" aria-controls="sidebar"><span class="material-symbols-rounded" aria-hidden="true">menu</span></button>
-      <span class="crumb"><?= htmlspecialchars($role) ?> / <?= htmlspecialchars($title) ?></span>
     </div>
     <div class="userbar">
       <div class="notification-container">

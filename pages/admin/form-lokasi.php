@@ -73,7 +73,7 @@ $activeMenu = 'lokasi';
       </div>
     <?php endif; ?>
 
-    <div class="card">
+    <div class="card form-narrow">
 <form id="form-lokasi" method="post" action="<?= Helper::url('/pages/admin/form-lokasi.php') ?>" novalidate>
   <?= Helper::csrfField() ?>
   <?php if ($isEdit): ?>

@@ -36,7 +36,7 @@ $flashes = Helper::allFlash();
   <?php require __DIR__ . '/../../app/views/layouts/topbar.php'; ?>
   <main class="content">
     <div class="page-head">
-      <div class="titles"><h1 class="t-display-m">Lokasi Kampus</h1><p class="secondary">Kelola gedung, lantai, dan ruangan penempatan barang.</p></div>
+      <div class="titles"><h1 class="t-display-m">Lokasi Kampus</h1></div>
       <div class="actions"><a class="btn btn-primary" href="<?= Helper::url('/pages/admin/form-lokasi.php') ?>"><span class="material-symbols-rounded" aria-hidden="true">add</span> Tambah Lokasi</a></div>
     </div>
 

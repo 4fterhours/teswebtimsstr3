@@ -74,7 +74,7 @@ $activeMenu = 'kategori';
       </div>
     <?php endif; ?>
 
-    <div class="card">
+    <div class="card form-narrow">
 <form id="form-jenis" method="post" action="<?= Helper::url('/pages/admin/form-jenis.php') ?>" novalidate>
   <?= Helper::csrfField() ?>
   <?php if ($isEdit): ?>

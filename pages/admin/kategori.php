@@ -37,7 +37,7 @@ $flashes = Helper::allFlash();
   <?php require __DIR__ . '/../../app/views/layouts/topbar.php'; ?>
   <main class="content">
     <div class="page-head">
-      <div class="titles"><h1 class="t-display-m">Kategori Fasilitas</h1><p class="secondary">Kelola kategori beserta jenis fasilitas di dalamnya.</p></div>
+      <div class="titles"><h1 class="t-display-m">Kategori Fasilitas</h1></div>
       <div class="actions">
         <a class="btn btn-primary" href="<?= Helper::url('/pages/admin/form-kategori.php') ?>"><span class="material-symbols-rounded" aria-hidden="true">add</span> Tambah Kategori</a>
         <a class="btn btn-secondary" href="<?= Helper::url('/pages/admin/form-jenis.php') ?>"><span class="material-symbols-rounded" aria-hidden="true">add</span> Tambah Jenis</a>

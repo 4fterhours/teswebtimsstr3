@@ -1637,3 +1637,5 @@ body[data-page="form-barang"] .card.info-card .hint-item .num {
 .table-wrap tbody td:last-child > .row {
   justify-content: flex-start !important;
 }
+
+.form-narrow { max-width: 640px; width: 100%; }

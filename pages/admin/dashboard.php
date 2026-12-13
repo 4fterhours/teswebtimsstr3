@@ -20,7 +20,7 @@ $activeMenu = 'dashboard';
   <?php require __DIR__ . '/../../app/views/layouts/topbar.php'; ?>
   <main class="content">
     <div class="page-head">
-      <div class="titles"><h1 class="t-display-m">Dashboard Admin</h1><p class="secondary">Pantau seluruh aktivitas pelaporan dan statistik fasilitas kampus.</p></div>
+      <div class="titles"><h1 class="t-display-m">Dashboard Admin</h1></div>
       <div class="actions"><a class="btn btn-primary" href="manajemen-laporan.php"><span class="material-symbols-rounded" aria-hidden="true">assignment</span>Manajemen Laporan</a></div>
     </div>
     <?php
