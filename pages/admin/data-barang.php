@@ -2,9 +2,7 @@
 declare(strict_types=1);
 
 require_once __DIR__ . '/../../app/core/Auth.php';
-require_once __DIR__ . '/../../app/models/FacilityItemModel.php';
 require_once __DIR__ . '/../../app/models/MasterDataModel.php';
-require_once __DIR__ . '/../../app/models/UserModel.php';
 require_once __DIR__ . '/../../app/controllers/AdminController.php';
 
 $currentUser = Auth::guard(['Admin']);
@@ -55,24 +53,6 @@ $statusList = [
 
 $page = (int) $itemsPage['page'];
 $totalPages = $itemsPage['total_pages'];
-
-$allTypes = $masterModel->allFacilityTypes();
-$typesByCategory = [];
-foreach ($allTypes as $type) {
-    $typesByCategory[(int) $type['id_kategori']][] = $type;
-}
-
-$allLocations = $masterModel->allLocations(true);
-
-$editItem = null;
-$editItemId = (int) ($_GET['edit'] ?? 0);
-if ($editItemId > 0) {
-    $itemModel = new FacilityItemModel();
-    $editItem = $itemModel->find($editItemId);
-    if ($editItem === null) {
-        Helper::flash('error', 'Barang yang akan diedit tidak ditemukan.');
-    }
-}
 
 $flashes = Helper::allFlash();
 ?>
@@ -176,7 +156,7 @@ $flashes = Helper::allFlash();
           <h2 class="t-headline-sm">Daftar Barang</h2>
           <span class="t-label-md secondary"><?= number_format($itemsPage['total'], 0, ',', '.') ?> data</span>
         </div>
-        <button type="button" class="btn btn-primary" id="btn-tambah-barang"><span class="material-symbols-rounded" aria-hidden="true">add</span> Tambah Barang</button>
+        <a class="btn btn-primary" href="<?= Helper::url('/pages/admin/tambah-barang.php') ?>"><span class="material-symbols-rounded" aria-hidden="true">add</span> Tambah Barang</a>
       </div>
       <div class="table-wrap">
         <table id="tbl-data-barang" class="min-w-960">
@@ -200,19 +180,7 @@ $flashes = Helper::allFlash();
               $isActive = (int) ($item['status_aktif'] ?? 1) === 1;
               $statusClass = $isActive ? 'aktif' : 'nonaktif';
               $statusText = $isActive ? 'Aktif' : 'Nonaktif';
-              $editUrl = 'data-barang.php?edit=' . (int) $item['id_barang'] . '&page=' . (int) $itemsPage['page'];
-              if ($filters['search'] !== '') {
-                $editUrl .= '&search=' . urlencode($filters['search']);
-              }
-              if ($selectedCategory !== 0) {
-                $editUrl .= '&kategori=' . (int) $selectedCategory;
-              }
-              if ($filters['kondisi'] !== '') {
-                $editUrl .= '&kondisi=' . urlencode($filters['kondisi']);
-              }
-              if ($selectedStatus !== '') {
-                $editUrl .= '&status=' . urlencode($selectedStatus);
-              }
+              $editUrl = Helper::url('/pages/admin/edit-barang.php?id=' . (int) $item['id_barang']);
             ?>
             <tr data-item>
               <td><?= Helper::e($item['kode_barang'] ?? '-') ?></td>
@@ -262,119 +230,6 @@ $flashes = Helper::allFlash();
       <?php endif; ?>
     </section>
 
-    <dialog id="modal-tambah-barang" class="modal" aria-labelledby="modal-tambah-title">
-      <form method="post" action="data-barang.php" id="form-tambah-barang" novalidate>
-        <h3 id="modal-tambah-title">Tambah Barang Baru</h3>
-        <?= Helper::csrfField() ?>
-        <input type="hidden" name="action" value="store_item">
-        <div class="grid-2">
-          <div class="field">
-            <label for="t-kode-barang">Kode Barang</label>
-            <input class="input" id="t-kode-barang" name="kode_barang" type="text" placeholder="mis. KOM-001" required maxlength="20">
-          </div>
-          <div class="field">
-            <label for="t-nama-label">Nama Barang</label>
-            <input class="input" id="t-nama-label" name="nama_label" type="text" placeholder="Nama lengkap barang" required maxlength="120">
-          </div>
-          <div class="field">
-            <label for="t-kategori">Kategori</label>
-            <select class="select" id="t-kategori" name="id_kategori" required>
-              <option value="">Pilih kategori</option>
-              <?php foreach ($categoris as $cat): ?>
-                <option value="<?= (int) $cat['id_kategori'] ?>"><?= Helper::e($cat['nama_kategori']) ?></option>
-              <?php endforeach; ?>
-            </select>
-          </div>
-          <div class="field">
-            <label for="t-jenis-fasilitas">Jenis Fasilitas</label>
-            <select class="select" id="t-jenis-fasilitas" name="id_jenis" required>
-              <option value="">Pilih jenis fasilitas</option>
-            </select>
-          </div>
-          <div class="field">
-            <label for="t-kondisi">Kondisi</label>
-            <select class="select" id="t-kondisi" name="kondisi" required>
-              <?php foreach ($kondisiList as $k): ?>
-                <option value="<?= Helper::e($k) ?>"><?= Helper::e($k) ?></option>
-              <?php endforeach; ?>
-            </select>
-          </div>
-          <div class="field">
-            <label for="t-id-lokasi">Lokasi</label>
-            <select class="select" id="t-id-lokasi" name="id_lokasi" required>
-              <option value="">Pilih lokasi</option>
-              <?php foreach ($allLocations as $loc): ?>
-                <option value="<?= (int) $loc['id_lokasi'] ?>">
-                  <?= Helper::e($loc['gedung'] ?? '-') ?> · Lantai <?= Helper::e($loc['lantai'] ?? '-') ?> · <?= Helper::e($loc['nama_ruangan'] ?? '-') ?>
-                </option>
-              <?php endforeach; ?>
-            </select>
-          </div>
-        </div>
-        <div class="form-actions">
-          <button type="button" class="btn btn-secondary" data-dialog-cancel>Batal</button>
-          <button type="submit" class="btn btn-primary">Simpan</button>
-        </div>
-      </form>
-    </dialog>
-
-    <dialog id="modal-edit-barang" class="modal" aria-labelledby="modal-edit-title">
-      <form method="post" action="data-barang.php" id="form-edit-barang" novalidate>
-        <h3 id="modal-edit-title">Edit Barang</h3>
-        <?= Helper::csrfField() ?>
-        <input type="hidden" name="action" value="update_item">
-        <input type="hidden" name="id_barang" id="e-id-barang">
-        <div class="grid-2">
-          <div class="field">
-            <label for="e-kode-barang">Kode Barang</label>
-            <input class="input" id="e-kode-barang" name="kode_barang" type="text" placeholder="Kode barang" required maxlength="20">
-          </div>
-          <div class="field">
-            <label for="e-nama-label">Nama Barang</label>
-            <input class="input" id="e-nama-label" name="nama_label" type="text" placeholder="Nama barang" required maxlength="120">
-          </div>
-          <div class="field">
-            <label for="e-kategori">Kategori</label>
-            <select class="select" id="e-kategori" name="id_kategori" required>
-              <option value="">Pilih kategori</option>
-              <?php foreach ($categoris as $cat): ?>
-                <option value="<?= (int) $cat['id_kategori'] ?>"><?= Helper::e($cat['nama_kategori']) ?></option>
-              <?php endforeach; ?>
-            </select>
-          </div>
-          <div class="field">
-            <label for="e-jenis-fasilitas">Jenis Fasilitas</label>
-            <select class="select" id="e-jenis-fasilitas" name="id_jenis" required>
-              <option value="">Pilih jenis fasilitas</option>
-            </select>
-          </div>
-          <div class="field">
-            <label for="e-kondisi">Kondisi</label>
-            <select class="select" id="e-kondisi" name="kondisi" required>
-              <?php foreach ($kondisiList as $k): ?>
-                <option value="<?= Helper::e($k) ?>"><?= Helper::e($k) ?></option>
-              <?php endforeach; ?>
-            </select>
-          </div>
-          <div class="field">
-            <label for="e-id-lokasi">Lokasi</label>
-            <select class="select" id="e-id-lokasi" name="id_lokasi" required>
-              <option value="">Pilih lokasi</option>
-              <?php foreach ($allLocations as $loc): ?>
-                <option value="<?= (int) $loc['id_lokasi'] ?>">
-                  <?= Helper::e($loc['gedung'] ?? '-') ?> · Lantai <?= Helper::e($loc['lantai'] ?? '-') ?> · <?= Helper::e($loc['nama_ruangan'] ?? '-') ?>
-                </option>
-              <?php endforeach; ?>
-            </select>
-          </div>
-        </div>
-        <div class="form-actions">
-          <button type="button" class="btn btn-secondary" data-dialog-cancel>Batal</button>
-          <button type="submit" class="btn btn-primary">Simpan Perubahan</button>
-        </div>
-      </form>
-    </dialog>
-
     <dialog id="confirm-dialog" aria-labelledby="dlg-title">
       <h3 id="dlg-title" data-dialog-title>Konfirmasi tindakan</h3>
       <p data-dialog-text></p>
@@ -390,94 +245,5 @@ $flashes = Helper::allFlash();
 
 <?= Auth::userScript() ?>
 <script src="../../assets/js/app.js"></script>
-<script>
-document.addEventListener('DOMContentLoaded', function() {
-  const categoris = <?= json_encode($categoris, JSON_HEX_TAG | JSON_HEX_AMP | JSON_HEX_APOS | JSON_HEX_QUOT) ?>;
-  const typesByCategory = <?= json_encode($typesByCategory, JSON_HEX_TAG | JSON_HEX_AMP | JSON_HEX_APOS | JSON_HEX_QUOT) ?>;
-  const allLocations = <?= json_encode($allLocations, JSON_HEX_TAG | JSON_HEX_AMP | JSON_HEX_APOS | JSON_HEX_QUOT) ?>;
-
-  const kategoriSelects = document.querySelectorAll('.select');
-  kategoriSelects.forEach(function(select) {
-    if (select.id === 't-kategori' || select.id === 'e-kategori') {
-      select.addEventListener('change', function() {
-        const kategoriId = this.value;
-        const jenisSelect = document.getElementById(this.id === 't-kategori' ? 't-jenis-fasilitas' : 'e-jenis-fasilitas');
-
-        if (!jenisSelect) return;
-
-        jenisSelect.innerHTML = '<option value="">Pilih jenis fasilitas</option>';
-        const types = typesByCategory[kategoriId] || [];
-        types.forEach(function(type) {
-          const opt = document.createElement('option');
-          opt.value = type.id_jenis;
-          opt.textContent = type.nama_fasilitas;
-          jenisSelect.appendChild(opt);
-        });
-      });
-    }
-  });
-
-  const modals = {
-    'tambah': document.getElementById('modal-tambah-barang'),
-    'edit': document.getElementById('modal-edit-barang')
-  };
-
-  const editItem = <?= json_encode($editItem, JSON_HEX_TAG | JSON_HEX_AMP | JSON_HEX_APOS | JSON_HEX_QUOT) ?>;
-  if (editItem) {
-    const eKategori = document.getElementById('e-kategori');
-    eKategori.value = editItem.id_kategori;
-    const jenisList = typesByCategory[editItem.id_kategori] || [];
-    const jenisSelect = document.getElementById('e-jenis-fasilitas');
-    jenisSelect.innerHTML = '<option value="">Pilih jenis fasilitas</option>';
-    jenisList.forEach(function(type) {
-      const opt = document.createElement('option');
-      opt.value = type.id_jenis;
-      opt.textContent = type.nama_fasilitas;
-      if (type.id_jenis == editItem.id_jenis) opt.selected = true;
-      jenisSelect.appendChild(opt);
-    });
-
-    document.getElementById('e-id-barang').value = editItem.id_barang;
-    document.getElementById('e-kode-barang').value = editItem.kode_barang;
-    document.getElementById('e-nama-label').value = editItem.nama_label;
-    document.getElementById('e-kondisi').value = (editItem.kondisi ?? 'baik');
-    document.getElementById('e-id-lokasi').value = (editItem.id_lokasi ?? '');
-
-    const editDialog = document.getElementById('modal-edit-barang');
-    editDialog.showModal();
-  }
-
-  const tambahBtn = document.getElementById('btn-tambah-barang');
-  if (tambahBtn) {
-    tambahBtn.addEventListener('click', function() {
-      document.getElementById('t-kategori').value = '';
-      document.getElementById('t-jenis-fasilitas').innerHTML = '<option value="">Pilih jenis fasilitas</option>';
-      document.getElementById('t-kode-barang').value = '';
-      document.getElementById('t-nama-label').value = '';
-      document.getElementById('t-kondisi').value = 'baik';
-      document.getElementById('t-id-lokasi').value = '';
-      document.getElementById('t-jenis-fasilitas').value = '';
-      document.getElementById('modal-tambah-barang').showModal();
-    });
-  }
-
-  document.querySelectorAll('[data-dialog-cancel]').forEach(function(btn) {
-    btn.addEventListener('click', function() {
-      const dialog = this.closest('dialog');
-      if (dialog) dialog.close();
-    });
-  });
-
-  document.getElementById('form-tambah-barang').addEventListener('submit', function() {
-    const dialog = document.getElementById('modal-tambah-barang');
-    if (dialog) dialog.close();
-  });
-
-  document.getElementById('form-edit-barang').addEventListener('submit', function() {
-    const dialog = document.getElementById('modal-edit-barang');
-    if (dialog) dialog.close();
-  });
-});
-</script>
 </body>
 </html>
