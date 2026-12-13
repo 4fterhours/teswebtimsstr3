@@ -1621,3 +1621,18 @@ body[data-page="form-barang"] .card.info-card .hint-item .num {
   height: 34px;
   font-size: 13px;
 }
+
+/* Kolom Aksi selalu rata kanan, ada data atau tidak */
+.table-wrap table thead th:last-child {
+  text-align: right;
+}
+
+/* Kolom Aksi rata kiri */
+.table-wrap thead th:last-child,
+.table-wrap tbody td:last-child:not([colspan]) {
+  text-align: left !important;
+}
+
+.table-wrap tbody td:last-child > .row {
+  justify-content: flex-start !important;
+}

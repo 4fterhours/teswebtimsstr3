@@ -197,7 +197,7 @@ $flashes = Helper::allFlash();
                 <?php endif; ?>
               </td>
               <td><span class="badge <?= Helper::e($statusClass) ?>"><?= Helper::e($statusText) ?></span></td>
-              <td>
+              <td class="actions">
                 <a class="icon-btn" href="<?= Helper::e($editUrl) ?>" title="Edit"><span class="material-symbols-rounded" aria-hidden="true">edit</span></a>
               </td>
             </tr>
