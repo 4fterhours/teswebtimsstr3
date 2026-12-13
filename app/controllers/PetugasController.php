@@ -10,22 +10,29 @@ require_once __DIR__ . '/../models/FacilityItemModel.php';
 require_once __DIR__ . '/../models/MasterDataModel.php';
 
 /**
- * Handler aksi POST Modul Petugas untuk verifikasi laporan & manajemen barang.
+ * Handler aksi POST Modul Petugas untuk penanganan laporan & manajemen barang.
  *
- * Empat aksi:
- * - verify_report   : Menunggu → Diverifikasi (catatan opsional).
- * - reject_report   : Menunggu → Ditolak (alasan wajib, sesuai PRD §6.6).
- * - deactivate_item : nonaktifkan barang (PRD §6.4 — tanpa hapus permanen).
- * - activate_item   : aktifkan kembali barang nonaktif (soft, idempoten).
+ * Enam aksi:
+ * - verify_report    : Menunggu → Diverifikasi (catatan opsional).
+ * - reject_report    : Menunggu → Ditolak (alasan wajib, sesuai PRD §6.6).
+ * - start_processing : Diverifikasi → Diproses (catatan perkembangan opsional).
+ * - complete_report  : Diproses → Selesai (catatan penyelesaian + kondisi
+ *                      barang setelah perbaikan wajib, PRD §6.6/§7).
+ * - deactivate_item  : nonaktifkan barang (PRD §6.4 — tanpa hapus permanen).
+ * - activate_item    : aktifkan kembali barang nonaktif (soft, idempoten).
  *
  * Ketentuan akses:
  * - Hanya role Petugas (Auth::guard).
- * - Hanya laporan berstatus Menunggu yang dapat diproses.
+ * - Setiap aksi laporan hanya menerima status asal yang sesuai alur PRD §7
+ *   (Menunggu → Diverifikasi → Diproses → Selesai); status terminal
+ *   (Selesai/Ditolak) tidak dapat diproses ulang.
  * - Laporan yang sudah ditugaskan (id_petugas) hanya boleh diubah oleh
  *   petugas yang ditugaskan; laporan belum ditugaskan (NULL) dapat
  *   diproses oleh petugas mana pun (PRD §9.2 — belum ada penugasan awal).
+ *   Penugasan tidak pernah dibuat otomatis di sini (Assign Petugas terpisah).
  * - Perubahan status berjalan dalam transaksi model (updateStatus) beserta
- *   jaminan $expectedStatus agar transisi tidak basi (TOCTOU).
+ *   jaminan $expectedStatus agar transisi tidak basi (TOCTOU) — termasuk
+ *   mencegah penyelesaian ganda akibat halaman lama / double submit.
  *
  * Semua aksi berakhir dengan Post/Redirect/Get + flash message.
  */
@@ -193,7 +200,6 @@ final class PetugasController
         // sebelum dispatch (post_max_size / CSRF) tetap kembali ke halaman
         // asal permintaan — aksi barang berakhir di data-barang.php.
         $action = (string) ($_POST['action'] ?? '');
-
         // Allowlist untuk return_to (mencegah open redirect)
         $allowed = [
             '/pages/petugas/daftar-laporan.php',
@@ -208,7 +214,7 @@ final class PetugasController
             $this->redirectTarget = $returnTo;
         } else {
             // Fallback ke target default berdasarkan aksi
-            $this->redirectTarget = in_array($action, ['deactivate_item', 'activate_item'], true)
+            $this->redirectTarget = in_array($action, ['deactivate_item', 'activate_item', 'create_item', 'update_item'], true)
                 ? '/pages/petugas/data-barang.php'
                 : '/pages/petugas/daftar-laporan.php';
         }
@@ -236,9 +242,12 @@ final class PetugasController
             match ($action) {
                 'verify_report' => $this->verifyReport($user),
                 'reject_report' => $this->rejectReport($user),
+                'start_processing' => $this->startProcessing($user),
+                'complete_report' => $this->completeReport($user),
                 'deactivate_item' => $this->deactivateItem(),
                 'activate_item' => $this->activateItem(),
-                'assign_petugas' => $this->assignPetugas($idLaporan = (int) ($_POST['id_laporan'] ?? 0), $user),
+                'create_item' => $this->createItem(),
+                'update_item' => $this->updateItem(),
                 default => throw new InvalidArgumentException('Aksi tidak dikenal.'),
             };
         } catch (PDOException $exception) {
@@ -263,7 +272,11 @@ final class PetugasController
     private function verifyReport(array $user): void
     {
         $idUser = $this->actorId($user);
-        $report = $this->loadActionableReport($idUser);
+        $report = $this->loadActionableReport(
+            $idUser,
+            [STATUS_LAPORAN_MENUNGGU],
+            'Hanya laporan berstatus Menunggu yang dapat diverifikasi atau ditolak.'
+        );
 
         $catatan = $this->postString('catatan');
         if ($catatan !== '') {
@@ -297,7 +310,11 @@ final class PetugasController
     private function rejectReport(array $user): void
     {
         $idUser = $this->actorId($user);
-        $report = $this->loadActionableReport($idUser);
+        $report = $this->loadActionableReport(
+            $idUser,
+            [STATUS_LAPORAN_MENUNGGU],
+            'Hanya laporan berstatus Menunggu yang dapat diverifikasi atau ditolak.'
+        );
 
         $catatan = $this->postString('catatan');
         if ($catatan === '') {
@@ -317,6 +334,100 @@ final class PetugasController
         Helper::flash(
             'success',
             'Laporan ' . (string) ($report['kode_laporan'] ?? '') . ' ditolak.',
+            'success'
+        );
+    }
+
+    /**
+     * Tindak lanjut penanganan: Diverifikasi → Diproses (PRD §6.6/§7).
+     *
+     * Catatan perkembangan opsional; status asal wajib Diverifikasi baik saat
+     * pembacaan (loadActionableReport) maupun di dalam transaksi
+     * ($expectedStatus) sehingga halaman lama tidak dapat melompati alur.
+     *
+     * @param array<string, mixed> $user User aktif dari Auth.
+     * @throws InvalidArgumentException|RuntimeException
+     */
+    private function startProcessing(array $user): void
+    {
+        $idUser = $this->actorId($user);
+        $report = $this->loadActionableReport(
+            $idUser,
+            [STATUS_LAPORAN_DIVERIFIKASI],
+            'Hanya laporan berstatus Diverifikasi yang dapat mulai diproses.'
+        );
+
+        $catatan = $this->postString('catatan');
+        if ($catatan !== '') {
+            $catatan = $this->assertValidCatatan($catatan);
+        } else {
+            $catatan = null;
+        }
+
+        $this->reports->updateStatus(
+            (int) $report['id_laporan'],
+            STATUS_LAPORAN_DIPROSES,
+            $idUser,
+            $catatan,
+            null,
+            STATUS_LAPORAN_DIVERIFIKASI
+        );
+
+        Helper::flash(
+            'success',
+            'Laporan ' . (string) ($report['kode_laporan'] ?? '') . ' mulai diproses.',
+            'success'
+        );
+    }
+
+    /**
+     * Penyelesaian penanganan: Diproses → Selesai (PRD §6.6/§7).
+     *
+     * Catatan penyelesaian dan kondisi barang setelah perbaikan wajib serta
+     * divalidasi ulang di server (nilai hanya dari KONDISI_LIST). Status,
+     * selesai_at, kondisi barang, dan riwayat disimpan dalam satu transaksi
+     * model; $expectedStatus mencegah penyelesaian berulang akibat halaman
+     * lama atau double submit.
+     *
+     * @param array<string, mixed> $user User aktif dari Auth.
+     * @throws InvalidArgumentException|RuntimeException
+     */
+    private function completeReport(array $user): void
+    {
+        $idUser = $this->actorId($user);
+        $report = $this->loadActionableReport(
+            $idUser,
+            [STATUS_LAPORAN_DIPROSES],
+            'Hanya laporan berstatus Diproses yang dapat diselesaikan.'
+        );
+
+        $catatan = $this->postString('catatan');
+        if ($catatan === '') {
+            throw new InvalidArgumentException('Catatan penyelesaian wajib diisi.');
+        }
+        $catatan = $this->assertValidCatatan($catatan);
+
+        $kondisi = $this->postString('kondisi');
+        if ($kondisi === '') {
+            throw new InvalidArgumentException('Kondisi barang setelah perbaikan wajib dipilih.');
+        }
+        if (!in_array($kondisi, KONDISI_LIST, true)) {
+            throw new InvalidArgumentException('Kondisi barang setelah perbaikan tidak valid.');
+        }
+
+        $this->reports->updateStatus(
+            (int) $report['id_laporan'],
+            STATUS_LAPORAN_SELESAI,
+            $idUser,
+            $catatan,
+            null,
+            STATUS_LAPORAN_DIPROSES,
+            $kondisi
+        );
+
+        Helper::flash(
+            'success',
+            'Laporan ' . (string) ($report['kode_laporan'] ?? '') . ' berhasil diselesaikan.',
             'success'
         );
     }
@@ -374,67 +485,6 @@ final class PetugasController
     }
 
     /**
-     * Tugaskan petugas ke laporan (petugas dapat mengubah penugasan
-     * hanya untuk laporan yang belum ditugaskan atau sudah ditugas kepada dirinya).
-     *
-     * @param array<string, mixed> $user
-     * @throws InvalidArgumentException|RuntimeException
-     */
-    private function assignPetugas(int $idLaporan, array $user): void
-    {
-        if ($idLaporan < 1) {
-            Helper::flash('error', 'ID laporan tidak valid.', 'error');
-            return;
-        }
-
-        $report = $this->reports->find($idLaporan);
-        if ($report === null) {
-            $this->redirectTarget = '/pages/petugas/daftar-laporan.php';
-            Helper::flash('error', 'Laporan tidak ditemukan.', 'error');
-            return;
-        }
-
-        $statusSaatIni = (string) ($report['status_laporan'] ?? '');
-        $currentPetugas = $report['id_petugas'] ?? null;
-        $idUser = (int) ($user['id_user'] ?? 0);
-
-        // Hak akses penugasan: hanya laporan Menunggu yang dapat ditugaskan ulang
-        if ($statusSaatIni !== STATUS_LAPORAN_MENUNGGU) {
-            Helper::flash('error', 'Hanya laporan berstatus Menunggu yang dapat ditugaskan kepada petugas.', 'error');
-            return;
-        }
-
-        // Petugas hanya dapat mengubah penugasan pada laporan yang ditugas kepadanya
-        if ($currentPetugas !== null && (int) $currentPetugas !== $idUser) {
-            Helper::flash('error', 'Anda hanya dapat mengubah penugasan pada laporan yang sudah ditugas kepada Anda.', 'error');
-            return;
-        }
-
-        $idPetugasRaw = $_POST['id_petugas'] ?? null;
-        $idPetugas = null;
-
-        if ($idPetugasRaw !== null && $idPetugasRaw !== '' && $idPetugasRaw !== '0') {
-            $idPetugas = filter_var($idPetugasRaw, FILTER_VALIDATE_INT, ['options' => ['min_range' => 1]]);
-            if ($idPetugas === false || $idPetugas === null) {
-                Helper::flash('error', 'ID petugas tidak valid.', 'error');
-                return;
-            }
-            if ($idPetugas === $idUser) {
-                Helper::flash('info', 'Laporan sudah ditugaskan ke Anda.', 'info');
-                return;
-            }
-        }
-
-        $this->redirectTarget = '/pages/petugas/detail-laporan.php?id=' . $idLaporan;
-        $this->reports->assignPetugas($idLaporan, $idPetugas);
-
-        $msg = $idPetugas !== null
-            ? 'Petugas ditugaskan ke laporan ' . (string) ($report['kode_laporan'] ?? "ID $idLaporan") . '.'
-            : 'Penugasan petugas dihapus dari laporan ' . (string) ($report['kode_laporan'] ?? "ID $idLaporan") . '.';
-        Helper::flash('success', $msg);
-    }
-
-    /**
      * Validasi umum aksi status barang: id_barang integer ≥1 dan barang
      * harus ada (soft deactivation/activation tidak menghapus data).
      *
@@ -461,13 +511,16 @@ final class PetugasController
     }
 
     /**
-     * Validasi umum aksi verifikasi: ID, keberadaan, status Menunggu,
+     * Validasi umum aksi laporan: ID, keberadaan, status asal yang diizinkan,
      * dan hak akses penugasan laporan.
      *
+     * @param int                $idUser           Petugas yang beraksi.
+     * @param array<int, string> $allowedStatuses  Status asal yang boleh diproses aksi ini.
+     * @param string             $statusMessage    Pesan bila status saat ini tidak diizinkan.
      * @return array<string, mixed> Data laporan dari ReportModel::find().
      * @throws InvalidArgumentException|RuntimeException
      */
-    private function loadActionableReport(int $idUser): array
+    private function loadActionableReport(int $idUser, array $allowedStatuses, string $statusMessage): array
     {
         $rawId = $_POST['id_laporan'] ?? '';
         $idLaporan = filter_var($rawId, FILTER_VALIDATE_INT, ['options' => ['min_range' => 1]]);
@@ -488,10 +541,8 @@ final class PetugasController
         }
 
         $statusSaatIni = (string) ($report['status_laporan'] ?? '');
-        if ($statusSaatIni !== STATUS_LAPORAN_MENUNGGU) {
-            throw new InvalidArgumentException(
-                'Hanya laporan berstatus Menunggu yang dapat diverifikasi atau ditolak.'
-            );
+        if (!in_array($statusSaatIni, $allowedStatuses, true)) {
+            throw new InvalidArgumentException($statusMessage);
         }
 
         // Hak akses penugasan: laporan yang sudah ditugaskan kepada petugas
@@ -553,5 +604,128 @@ final class PetugasController
         }
 
         return $catatan;
+    }
+
+    /**
+     * Buat item baru (create_item).
+     *
+     * @throws InvalidArgumentException|RuntimeException
+     */
+    private function createItem(): void
+    {
+        $user = Auth::user() ?? throw new RuntimeException('Sesi Anda tidak valid. Silakan masuk kembali.');
+        $idUser = (int) ($user['id_user'] ?? 0);
+
+        if ($idUser < 1) {
+            throw new RuntimeException('Sesi Anda tidak valid. Silakan masuk kembali.');
+        }
+
+        $rawIdJenis = $_POST['id_jenis'] ?? '';
+        $idJenis = filter_var($rawIdJenis, FILTER_VALIDATE_INT, ['options' => ['min_range' => 1]]);
+        if ($idJenis === false || $idJenis === null) {
+            throw new InvalidArgumentException('Jenis fasilitas tidak valid.');
+        }
+
+        $rawIdLokasi = $_POST['id_lokasi'] ?? '';
+        $idLokasi = filter_var($rawIdLokasi, FILTER_VALIDATE_INT, ['options' => ['min_range' => 1]]);
+        if ($idLokasi === false || $idLokasi === null) {
+            throw new InvalidArgumentException('Lokasi tidak valid.');
+        }
+
+        $kodeBarang = trim((string) ($_POST['kode_barang'] ?? ''));
+        if ($kodeBarang === '' || strlen($kodeBarang) > 20) {
+            throw new InvalidArgumentException('Kode inventaris wajib diisi dan maksimal 20 karakter.');
+        }
+
+        $namaLabel = trim((string) ($_POST['nama_label'] ?? ''));
+        if ($namaLabel === '' || strlen($namaLabel) > 120) {
+            throw new InvalidArgumentException('Nama / identitas barang wajib diisi dan maksimal 120 karakter.');
+        }
+
+        $kondisi = (string) ($_POST['kondisi'] ?? KONDISI_BAIK);
+        if (!in_array($kondisi, KONDISI_LIST, true)) {
+            throw new InvalidArgumentException('Kondisi barang tidak valid.');
+        }
+
+        $items = $this->items ?? new FacilityItemModel();
+
+        if ($items->kodeExists($kodeBarang)) {
+            throw new RuntimeException('Kode barang sudah digunakan.');
+        }
+
+        $items->create([
+            'id_jenis'    => (int) $idJenis,
+            'id_lokasi'   => (int) $idLokasi,
+            'kode_barang' => $kodeBarang,
+            'nama_label'  => $namaLabel,
+            'kondisi'     => $kondisi,
+            'created_by'  => $idUser,
+        ]);
+
+        Helper::flash('success', 'Barang ' . $kodeBarang . ' berhasil ditambahkan.', 'success');
+    }
+
+    /**
+     * Update data barang (update_item).
+     *
+     * @throws InvalidArgumentException|RuntimeException
+     */
+    private function updateItem(): void
+    {
+        $rawIdBarang = $_POST['id_barang'] ?? '';
+        $idBarang = filter_var($rawIdBarang, FILTER_VALIDATE_INT, ['options' => ['min_range' => 1]]);
+
+        if ($idBarang === false || $idBarang === null) {
+            throw new InvalidArgumentException('ID barang tidak valid.');
+        }
+        $idBarang = (int) $idBarang;
+
+        $items = $this->items ?? new FacilityItemModel();
+        $item = $items->find($idBarang);
+
+        if ($item === null) {
+            throw new RuntimeException('Barang tidak ditemukan.');
+        }
+
+        $rawIdJenis = $_POST['id_jenis'] ?? '';
+        $idJenis = filter_var($rawIdJenis, FILTER_VALIDATE_INT, ['options' => ['min_range' => 1]]);
+        if ($idJenis === false || $idJenis === null) {
+            throw new InvalidArgumentException('Jenis fasilitas tidak valid.');
+        }
+
+        $rawIdLokasi = $_POST['id_lokasi'] ?? '';
+        $idLokasi = filter_var($rawIdLokasi, FILTER_VALIDATE_INT, ['options' => ['min_range' => 1]]);
+        if ($idLokasi === false || $idLokasi === null) {
+            throw new InvalidArgumentException('Lokasi tidak valid.');
+        }
+
+        $kodeBarang = trim((string) ($_POST['kode_barang'] ?? ''));
+        if ($kodeBarang === '' || strlen($kodeBarang) > 20) {
+            throw new InvalidArgumentException('Kode inventaris wajib diisi dan maksimal 20 karakter.');
+        }
+
+        $namaLabel = trim((string) ($_POST['nama_label'] ?? ''));
+        if ($namaLabel === '' || strlen($namaLabel) > 120) {
+            throw new InvalidArgumentException('Nama / identitas barang wajib diisi dan maksimal 120 karakter.');
+        }
+
+        $kondisi = (string) ($_POST['kondisi'] ?? KONDISI_BAIK);
+        if (!in_array($kondisi, KONDISI_LIST, true)) {
+            throw new InvalidArgumentException('Kondisi barang tidak valid.');
+        }
+
+        if ($items->kodeExists($kodeBarang, $idBarang)) {
+            throw new RuntimeException('Kode barang sudah digunakan.');
+        }
+
+        $items->update($idBarang, [
+            'id_jenis'    => (int) $idJenis,
+            'id_lokasi'   => (int) $idLokasi,
+            'kode_barang' => $kodeBarang,
+            'nama_label'  => $namaLabel,
+            'kondisi'     => $kondisi,
+        ]);
+
+        Helper::flash('success', 'Barang ' . $kodeBarang . ' berhasil diperbarui.', 'success');
     }
 }

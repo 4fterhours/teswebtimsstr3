@@ -40,7 +40,7 @@
 }
 
 *, *::before, *::after { box-sizing: border-box; }
-html { -webkit-text-size-adjust: 100%; }
+html { -webkit-text-size-adjust: 100%; scrollbar-gutter: stable; }
 body {
   margin: 0;
   font-family: var(--font);
@@ -305,6 +305,7 @@ button { cursor: pointer; }
 /* ---------- Tabel ---------- */
 .table-wrap { overflow-x: auto; }
 table { width: 100%; border-collapse: collapse; min-width: 720px; }
+.table-layout-fixed { table-layout: fixed; }
 thead th {
   background: var(--surface-low); color: var(--text-muted);
   font-size: 12px; line-height: 16px; font-weight: 600; text-align: left;
@@ -316,6 +317,8 @@ tbody tr:hover { background: var(--surface-low); }
 tbody tr { transition: background-color 120ms ease-out; }
 tbody td:first-child { color: var(--on-surface); font-weight: 500; white-space: nowrap; }
 td.actions { white-space: nowrap; }
+.table-layout-fixed tbody td:nth-child(4),
+.table-layout-fixed thead th:nth-child(4) { white-space: normal; word-break: break-word; }
 td.actions .row { display: flex; gap: 10px; }
 td.actions .icon-btn { width: 32px; height: 32px; display: flex; align-items: center; justify-content: center; }
 .empty-row td { text-align: center; padding: 40px 16px; color: var(--text-muted); }
