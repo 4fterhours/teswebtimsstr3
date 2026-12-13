@@ -624,18 +624,20 @@ final class ReportModel
         $whereParts = [];
         $params = [];
 
+        $whereParts[] = 'h.id_user != :idAktor';
+        $params[':idAktor'] = $idUser;
+
         if ($role === ROLE_MAHASISWA) {
-            $whereParts[] = 'r.id_pelapor = :idUser';
+            $whereParts[] = 'r.id_pelapor = :idPemilik';
+            $params[':idPemilik'] = $idUser;
         } elseif ($role === ROLE_PETUGAS) {
-            $whereParts[] = 'r.id_petugas = :idUser';
-            $whereParts[] = 'h.id_user != :idUser';
-        } elseif ($role === ROLE_ADMIN) {
-        } else {
+            $whereParts[] = 'r.id_petugas = :idPemilik';
+            $params[':idPemilik'] = $idUser;
+        } elseif ($role !== ROLE_ADMIN) {
             return [];
         }
 
         $params[':limit'] = $limit;
-        $params[':idUser'] = $idUser;
 
         $sql = 'SELECT h.id_riwayat, h.id_laporan, v.kode_laporan,
                         h.status_baru, h.status_sebelumnya, h.created_at

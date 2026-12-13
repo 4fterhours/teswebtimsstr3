@@ -191,9 +191,9 @@ $activeMenu = 'data-barang';
                     <input type="hidden" name="action" value="<?= $isActive ? 'deactivate_item' : 'activate_item' ?>">
                     <input type="hidden" name="id_barang" value="<?= (int)($item['id_barang'] ?? 0) ?>">
                     <button type="submit" class="icon-btn" data-confirm
-                            data-confirm-title="Konfirmasi perubahan status"
-                            data-confirm="Yakin untuk mengubah status barang ini?"
-                            data-confirm-ok="Ya, ubah status"
+                            data-confirm-title="Ubah status?"
+                            data-confirm="<?= $isActive ? 'Nonaktifkan barang?' : 'Aktifkan barang?' ?>"
+                            data-confirm-ok="<?= $isActive ? 'Nonaktifkan' : 'Aktifkan' ?>"
                             aria-label="<?= $isActive ? 'Nonaktifkan barang' : 'Aktifkan barang' ?>"
                             title="<?= $isActive ? 'Nonaktifkan barang' : 'Aktifkan barang' ?>">
                       <span class="material-symbols-rounded" aria-hidden="true"><?= $isActive ? 'block' : 'check_circle' ?></span>

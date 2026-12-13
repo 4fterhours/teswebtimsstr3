@@ -173,20 +173,10 @@
     const closeBtn = $("#notification-close");
     const marker = $("#notification-marker");
     const items = $$(".notification-item");
+    const countBadge = $("#notification-count");
     const storageKey = "notification-seen-" + (window.CURRENT_USER?.id_user || 0);
 
     if (!btn || !dropdown) return;
-
-    function updateMarker() {
-      if (!marker) return;
-      const countEl = $("#notification-count");
-      const count = countEl ? parseInt(countEl.textContent, 10) : 0;
-      if (count > 0) {
-        marker.classList.add("new");
-      } else {
-        marker.classList.remove("new");
-      }
-    }
 
     function applyUnread() {
       let lastSeen = 0;
@@ -195,14 +185,32 @@
         if (val !== null) lastSeen = parseInt(val, 10);
       } catch (e) { /* localStorage tidak tersedia */ }
 
+      let unreadCount = 0;
       items.forEach((item) => {
         const id = parseInt(item.dataset.id, 10);
         if (id > lastSeen) {
           item.classList.add("is-unread");
+          unreadCount++;
         } else {
           item.classList.remove("is-unread");
         }
       });
+
+      if (countBadge) {
+        countBadge.textContent = unreadCount > 99 ? "99+" : unreadCount;
+        if (unreadCount === 0) {
+          countBadge.style.display = "none";
+        } else {
+          countBadge.style.display = "flex";
+        }
+      }
+      if (marker) {
+        if (unreadCount > 0) {
+          marker.classList.add("new");
+        } else {
+          marker.classList.remove("new");
+        }
+      }
     }
 
     function markRead() {
@@ -216,6 +224,9 @@
         localStorage.setItem(storageKey, String(maxId));
       } catch (e) { /* localStorage tidak tersedia */ }
       if (marker) marker.classList.remove("new");
+      if (countBadge) {
+        countBadge.style.display = "none";
+      }
     }
 
     const toggle = () => {
@@ -224,16 +235,8 @@
         dropdown.removeAttribute("hidden");
         btn.setAttribute("aria-expanded", "true");
         setTimeout(() => {
-          const countEl = $("#notification-count");
-          const count = countEl ? parseInt(countEl.textContent, 10) : 0;
-          if (count > 0) {
-            markRead();
-            const newCountEl = $("#notification-count");
-            if (newCountEl) {
-              newCountEl.style.display = "none";
-            }
-          }
-          updateMarker();
+          if (countBadge) countBadge.style.display = "none";
+          if (marker) marker.classList.remove("new");
         }, 100);
       } else {
         dropdown.setAttribute("hidden", "");
@@ -242,7 +245,6 @@
     };
 
     applyUnread();
-    updateMarker();
 
     btn.addEventListener("click", (e) => {
       e.stopPropagation();
@@ -251,13 +253,12 @@
 
     if (closeBtn) {
       closeBtn.addEventListener("click", () => {
-        dropdown.setAttribute("hidden", "");
-        btn.setAttribute("aria-expanded", "false");
+        markRead();
       });
     }
 
     document.addEventListener("click", (e) => {
-      if (!dropdown.hasAttribute("hidden") && !btn.contains(e.target)) {
+      if (!dropdown.hasAttribute("hidden") && !btn.contains(e.target) && !dropdown.contains(e.target)) {
         dropdown.setAttribute("hidden", "");
         btn.setAttribute("aria-expanded", "false");
       }

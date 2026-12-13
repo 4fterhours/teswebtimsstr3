@@ -1599,3 +1599,25 @@ body[data-page="form-barang"] .card.info-card .hint-item .num {
 .notification-empty .material-symbols-rounded {
   font-size: 24px;
 }
+
+#confirm-dialog {
+  max-width: 340px;
+  padding: 20px;
+  border-radius: var(--radius-xl);
+}
+
+#confirm-dialog h3 {
+  font-size: 15px;
+  margin-bottom: 6px;
+}
+
+#confirm-dialog p {
+  font-size: 13px;
+  margin-bottom: 16px;
+}
+
+#confirm-dialog button[data-dialog-ok],
+#confirm-dialog button[data-dialog-cancel] {
+  height: 34px;
+  font-size: 13px;
+}
