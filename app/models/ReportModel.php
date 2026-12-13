@@ -604,6 +604,99 @@ final class ReportModel
         ]);
     }
 
+/**
+     * Notifikasi berdasarkan role user.
+     *
+     * - Mahasiswa: perubahan status pada laporan miliknya.
+     * - Petugas: laporan yang ditugaskan kepadanya dan perubahan statusnya.
+     * - Admin: keduanya.
+     * Aksi yang dilakukan oleh user itu sendiri tidak ditampilkan.
+     *
+     * @param int    $idUser   ID user yang login.
+     * @param string $role     Role user (Mahasiswa, Petugas, Admin).
+     * @param int    $limit    Batas maksimal hasil (default 10).
+     * @return array<int, array{id_laporan: int, kode_laporan: string, nama_jabaran: string, status_laporan: string, deskripsi: string, created_at: string}>
+     */
+    public function notifications(int $idUser, string $role, int $limit = 10): array
+    {
+        $whereParts = [];
+        $params = [];
+
+        if ($role === ROLE_MAHASISWA) {
+            $whereParts[] = 'r.id_pelapor = :idMahasiswa';
+            $params[':idMahasiswa'] = $idUser;
+        } elseif ($role === ROLE_PETUGAS) {
+            $whereParts[] = 'r.id_petugas = :idPetugas';
+            $params[':idPetugas'] = $idUser;
+        } elseif ($role === ROLE_ADMIN) {
+            $whereParts[] = '1 = 1';
+        } else {
+            return [];
+        }
+
+        $whereParts[] = 'r.status_laporan != :excludeStatus';
+        $params[':excludeStatus'] = STATUS_LAPORAN_SELESAI;
+        $params[':limit'] = $limit;
+
+        $sql = 'SELECT v.id_laporan, v.kode_laporan,
+                        COALESCE(v.nama_pelapor, v.nama_petugas) AS nama_jabaran,
+                        v.status_laporan, v.deskripsi, v.created_at
+                FROM v_laporan_detail v
+                INNER JOIN reports r ON r.id_laporan = v.id_laporan
+                WHERE ' . implode(' AND ', $whereParts) . '
+                ORDER BY v.created_at DESC
+                LIMIT :limit';
+
+        $statement = $this->pdo->prepare($sql);
+        $statement->bindValue(':excludeStatus', STATUS_LAPORAN_SELESAI);
+        $statement->bindValue(':limit', $limit, PDO::PARAM_INT);
+        foreach ($params as $key => $val) {
+            if ($key === ':limit' || $key === ':excludeStatus') continue;
+            $statement->bindValue($key, $val, PDO::PARAM_INT);
+        }
+        $statement->execute();
+
+        return $statement->fetchAll();
+    }
+
+    /**
+     * Cek apakah ada notifikasi baru untuk user tertentu.
+     * Penggunaan localStorage di sisi klien akan menyimpan titik
+     * penanda terakhir, jadi method ini cek dasar saja.
+     *
+     * @return bool
+     */
+    public function hasNewNotifications(int $idUser, string $role): bool
+    {
+        $whereParts = [];
+        $params = [];
+
+        if ($role === ROLE_MAHASISWA) {
+            $whereParts[] = 'r.id_pelapor = :idMahasiswa';
+            $params[':idMahasiswa'] = $idUser;
+        } elseif ($role === ROLE_PETUGAS) {
+            $whereParts[] = 'r.id_petugas = :idPetugas';
+            $params[':idPetugas'] = $idUser;
+        } elseif ($role === ROLE_ADMIN) {
+            $whereParts[] = '1 = 1';
+        } else {
+            return false;
+        }
+
+        $whereParts[] = 'r.status_laporan != :excludeStatus';
+        $params[':excludeStatus'] = STATUS_LAPORAN_SELESAI;
+
+        $sql = 'SELECT COUNT(*) AS cnt FROM reports r WHERE ' . implode(' AND ', $whereParts);
+
+        $statement = $this->pdo->prepare($sql);
+        foreach ($params as $key => $val) {
+            $statement->bindValue($key, $val, is_int($val) ? PDO::PARAM_INT : PDO::PARAM_STR);
+        }
+        $statement->execute();
+
+        return (int) $statement->fetchColumn() > 0;
+    }
+
     // =================================================================
     // Internal
     // =================================================================

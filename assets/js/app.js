@@ -165,4 +165,88 @@
       /* Biarkan PHP menangani validasi/submit, cukup tambahkan feedback jika perlu */
     });
   });
+
+  /* ---------- Notification Dropdown ---------- */
+  function setupNotificationDropdown() {
+    const btn = $("#notification-btn");
+    const dropdown = $("#notification-dropdown");
+    const closeBtn = $("#notification-close");
+    const marker = $("#notification-marker");
+
+    if (!btn || !dropdown) return;
+
+    function updateMarker() {
+      if (!marker) return;
+      const countEl = $("#notification-count");
+      const count = countEl ? parseInt(countEl.textContent, 10) : 0;
+      if (count > 0) {
+        marker.classList.add("new");
+      } else {
+        marker.classList.remove("new");
+      }
+    }
+
+    function markRead() {
+      const items = $$(".notification-item.is-unread");
+      items.forEach((item) => item.classList.remove("is-unread"));
+      if (marker) marker.classList.remove("new");
+    }
+
+    const toggle = () => {
+      const isOpen = dropdown.hasAttribute("hidden");
+      if (isOpen) {
+        dropdown.removeAttribute("hidden");
+        btn.setAttribute("aria-expanded", "true");
+        markRead();
+        setTimeout(() => {
+          try {
+            localStorage.setItem("notification-seen-" + (window.CURRENT_USER?.id_user || 0), Date.now().toString());
+            const countEl = $("#notification-count");
+            if (countEl) {
+              countEl.textContent = "0";
+              countEl.style.display = "none";
+            }
+            updateMarker();
+          } catch (e) { /* localStorage tidak tersedia */ }
+        }, 100);
+      } else {
+        dropdown.setAttribute("hidden", "");
+        btn.setAttribute("aria-expanded", "false");
+      }
+    };
+
+    updateMarker();
+
+    btn.addEventListener("click", (e) => {
+      e.stopPropagation();
+      toggle();
+    });
+
+    if (closeBtn) {
+      closeBtn.addEventListener("click", () => {
+        dropdown.setAttribute("hidden", "");
+        btn.setAttribute("aria-expanded", "false");
+      });
+    }
+
+    document.addEventListener("click", (e) => {
+      if (!dropdown.hasAttribute("hidden") && !btn.contains(e.target)) {
+        dropdown.setAttribute("hidden", "");
+        btn.setAttribute("aria-expanded", "false");
+      }
+    });
+
+    document.addEventListener("keydown", (e) => {
+      if (e.key === "Escape" && !dropdown.hasAttribute("hidden")) {
+        dropdown.setAttribute("hidden", "");
+        btn.setAttribute("aria-expanded", "false");
+      }
+    });
+  }
+
+  if (document.readyState === "loading") {
+    document.addEventListener("DOMContentLoaded", setupNotificationDropdown);
+  } else {
+    setupNotificationDropdown();
+  }
 })();
