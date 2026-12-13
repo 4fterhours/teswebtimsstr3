@@ -10,8 +10,8 @@ $topbarUserId = (int) ($_SESSION['id_user'] ?? 0);
 
 function topbar_relativeTime(string $datetime): string
 {
-    $now = new DateTime('now', new DateTimeZone('Asia/Jakarta'));
-    $time = new DateTime($datetime, new DateTimeZone('Asia/Jakarta'));
+    $now = new DateTime('now', new DateTimeZone(APP_TIMEZONE));
+    $time = new DateTime($datetime, new DateTimeZone(APP_TIMEZONE));
     $diff = $now->getTimestamp() - $time->getTimestamp();
 
     if ($diff < 60) {
