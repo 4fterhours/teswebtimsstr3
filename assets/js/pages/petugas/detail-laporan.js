@@ -1,4 +1,4 @@
-// SIPERUSAK - Halaman Detail Laporan Petugas (aksi perubahan status)
+// SIGAP - Halaman Detail Laporan Petugas (aksi perubahan status)
 // Tiga form, masing-masing hanya tampil sesuai status laporan saat ini:
 // - #verify-form   : Menunggu → Diverifikasi / Ditolak.
 //                    Alasan wajib hanya saat tombol "Tolak Laporan" diklik

@@ -13,7 +13,7 @@ if (!defined('APP_NAME')) {
 }
 
 if (!defined('APP_TIMEZONE')) {
-    define('APP_TIMEZONE', 'Asia/Jakarta');
+    define('APP_TIMEZONE', 'Asia/Makassar');
 }
 
 if (!defined('APP_ROOT')) {

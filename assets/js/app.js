@@ -1,4 +1,4 @@
-/* SIGAP - interaksi sisi klien (terintegrasi PHP) */
+/* SIGAP - client-side interactions (integrated PHP) */
 (function () {
   "use strict";
 
@@ -165,4 +165,116 @@
       /* Biarkan PHP menangani validasi/submit, cukup tambahkan feedback jika perlu */
     });
   });
+
+  /* ---------- Notification Dropdown ---------- */
+  function setupNotificationDropdown() {
+    const btn = $("#notification-btn");
+    const dropdown = $("#notification-dropdown");
+    const closeBtn = $("#notification-close");
+    const marker = $("#notification-marker");
+    const items = $$(".notification-item");
+    const countBadge = $("#notification-count");
+    const storageKey = "notification-seen-" + (window.CURRENT_USER?.id_user || 0);
+
+    if (!btn || !dropdown) return;
+
+    function applyUnread() {
+      let lastSeen = 0;
+      try {
+        const val = localStorage.getItem(storageKey);
+        if (val !== null) lastSeen = parseInt(val, 10);
+      } catch (e) { /* localStorage tidak tersedia */ }
+
+      let unreadCount = 0;
+      items.forEach((item) => {
+        const id = parseInt(item.dataset.id, 10);
+        if (id > lastSeen) {
+          item.classList.add("is-unread");
+          unreadCount++;
+        } else {
+          item.classList.remove("is-unread");
+        }
+      });
+
+      if (countBadge) {
+        countBadge.textContent = unreadCount > 99 ? "99+" : unreadCount;
+        if (unreadCount === 0) {
+          countBadge.style.display = "none";
+        } else {
+          countBadge.style.display = "flex";
+        }
+      }
+      if (marker) {
+        if (unreadCount > 0) {
+          marker.classList.add("new");
+        } else {
+          marker.classList.remove("new");
+        }
+      }
+    }
+
+    function markRead() {
+      let maxId = 0;
+      items.forEach((item) => {
+        const id = parseInt(item.dataset.id, 10);
+        if (id > maxId) maxId = id;
+        item.classList.remove("is-unread");
+      });
+      try {
+        localStorage.setItem(storageKey, String(maxId));
+      } catch (e) { /* localStorage tidak tersedia */ }
+      if (marker) marker.classList.remove("new");
+      if (countBadge) {
+        countBadge.style.display = "none";
+      }
+    }
+
+    const toggle = () => {
+      const isOpen = dropdown.hasAttribute("hidden");
+      if (isOpen) {
+        dropdown.removeAttribute("hidden");
+        btn.setAttribute("aria-expanded", "true");
+        setTimeout(() => {
+          if (countBadge) countBadge.style.display = "none";
+          if (marker) marker.classList.remove("new");
+        }, 100);
+      } else {
+        dropdown.setAttribute("hidden", "");
+        btn.setAttribute("aria-expanded", "false");
+      }
+    };
+
+    applyUnread();
+
+    btn.addEventListener("click", (e) => {
+      e.stopPropagation();
+      toggle();
+    });
+
+    if (closeBtn) {
+      closeBtn.addEventListener("click", () => {
+        markRead();
+      });
+    }
+
+    document.addEventListener("click", (e) => {
+      if (!dropdown.hasAttribute("hidden") && !btn.contains(e.target) && !dropdown.contains(e.target)) {
+        dropdown.setAttribute("hidden", "");
+        btn.setAttribute("aria-expanded", "false");
+      }
+    });
+
+    document.addEventListener("keydown", (e) => {
+      if (e.key === "Escape" && !dropdown.hasAttribute("hidden")) {
+        dropdown.setAttribute("hidden", "");
+        btn.setAttribute("aria-expanded", "false");
+      }
+    });
+  }
+
+  if (document.readyState === "loading") {
+    document.addEventListener("DOMContentLoaded", setupNotificationDropdown);
+  } else {
+    setupNotificationDropdown();
+  }
 })();

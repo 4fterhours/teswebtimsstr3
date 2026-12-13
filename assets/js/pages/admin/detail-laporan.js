@@ -1,4 +1,4 @@
-/* SIPERUSAK - Admin Detail Laporan Page Enhancements */
+/* SIGAP - Admin Detail Laporan Page Enhancements */
 (function () {
   "use strict";
 
