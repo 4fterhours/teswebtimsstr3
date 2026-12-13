@@ -1386,3 +1386,5 @@ body[data-page="form-barang"] .card.info-card .hint-item .num {
     row-gap: var(--space-lg);
   }
 }
+
+.card > form { display: flex; flex-direction: column; gap: 16px; }

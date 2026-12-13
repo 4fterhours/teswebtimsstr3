@@ -65,6 +65,7 @@ final class AdminController
             '/pages/admin/data-mahasiswa.php',
             '/pages/admin/data-petugas.php',
             '/pages/admin/lokasi.php',
+            '/pages/admin/form-lokasi.php',
             '/pages/admin/kategori.php',
             '/pages/admin/data-barang.php',
             '/pages/admin/tambah-barang.php',
@@ -111,8 +112,10 @@ final class AdminController
                 'update_item'              => $this->updateItem(),
                 'deactivate_user'          => $this->setUserStatus(false),
                 'activate_user'            => $this->setUserStatus(true),
-                'store_user'               => $this->storeUser(),
-                'update_user'              => $this->updateUser(),
+                'store_mahasiswa'          => $this->storeUser(ROLE_MAHASISWA),
+                'update_mahasiswa'         => $this->updateUser(ROLE_MAHASISWA),
+                'store_petugas'            => $this->storeUser(ROLE_PETUGAS),
+                'update_petugas'           => $this->updateUser(ROLE_PETUGAS),
                 'update_report_status'     => $this->updateReportStatus(),
                 'assign_petugas'           => $this->assignPetugas(),
                 default               => throw new InvalidArgumentException('Aksi tidak dikenal.'),
@@ -218,13 +221,31 @@ final class AdminController
 
     private function storeLocation(): void
     {
+        $gedung = $this->postString('gedung');
+        $lantai = $this->postString('lantai');
+        $namaRuangan = $this->postString('nama_ruangan');
+        $keterangan = $this->postString('keterangan');
+        $status = $this->postString('status');
+
+        $_SESSION['admin_location_old'] = [
+            'gedung'       => $gedung,
+            'lantai'       => $lantai,
+            'nama_ruangan' => $namaRuangan,
+            'keterangan'   => $keterangan,
+            'status'       => $status,
+        ];
+        $this->redirectTarget = '/pages/admin/form-lokasi.php';
+
         $this->master->createLocation([
-            'gedung'       => (string) ($_POST['gedung'] ?? ''),
-            'lantai'       => (string) ($_POST['lantai'] ?? ''),
-            'nama_ruangan' => (string) ($_POST['nama_ruangan'] ?? ''),
-            'keterangan'   => (string) ($_POST['keterangan'] ?? ''),
-            'status_aktif' => (string) ($_POST['status'] ?? 'Aktif'),
+            'gedung'       => $gedung,
+            'lantai'       => $lantai,
+            'nama_ruangan' => $namaRuangan,
+            'keterangan'   => $keterangan,
+            'status_aktif' => $status,
         ]);
+
+        unset($_SESSION['admin_location_old']);
+        $this->redirectTarget = '/pages/admin/lokasi.php';
 
         Helper::flash('success', 'Lokasi baru disimpan.');
     }
@@ -237,13 +258,31 @@ final class AdminController
             throw new InvalidArgumentException('Lokasi tidak ditemukan.');
         }
 
+        $gedung = $this->postString('gedung');
+        $lantai = $this->postString('lantai');
+        $namaRuangan = $this->postString('nama_ruangan');
+        $keterangan = $this->postString('keterangan');
+        $status = $this->postString('status');
+
+        $this->redirectTarget = '/pages/admin/form-lokasi.php?id=' . $id;
+        $_SESSION['admin_location_edit_old'] = [
+            'gedung'       => $gedung,
+            'lantai'       => $lantai,
+            'nama_ruangan' => $namaRuangan,
+            'keterangan'   => $keterangan,
+            'status'       => $status,
+        ];
+
         $this->master->updateLocation($id, [
-            'gedung'       => (string) ($_POST['gedung'] ?? ''),
-            'lantai'       => (string) ($_POST['lantai'] ?? ''),
-            'nama_ruangan' => (string) ($_POST['nama_ruangan'] ?? ''),
-            'keterangan'   => (string) ($_POST['keterangan'] ?? ''),
-            'status_aktif' => (string) ($_POST['status'] ?? 'Aktif'),
+            'gedung'       => $gedung,
+            'lantai'       => $lantai,
+            'nama_ruangan' => $namaRuangan,
+            'keterangan'   => $keterangan,
+            'status_aktif' => $status,
         ]);
+
+        unset($_SESSION['admin_location_edit_old']);
+        $this->redirectTarget = '/pages/admin/lokasi.php';
 
         Helper::flash('success', 'Lokasi berhasil diperbarui.');
     }
@@ -649,22 +688,39 @@ final class AdminController
         return $id;
     }
 
-    private function storeUser(): void
+    /**
+     * Path form dan daftar untuk role pengguna yang dikelola.
+     *
+     * @return array{0:string,1:string}
+     */
+    private function userPaths(string $roleName): array
     {
+        return $roleName === ROLE_PETUGAS
+            ? ['/pages/admin/form-petugas.php', '/pages/admin/data-petugas.php']
+            : ['/pages/admin/form-mahasiswa.php', '/pages/admin/data-mahasiswa.php'];
+    }
+
+    private function storeUser(string $roleName): void
+    {
+        [$formPath, $listPath] = $this->userPaths($roleName);
+        $oldKey = $roleName === ROLE_PETUGAS ? 'admin_petugas_old' : 'admin_mahasiswa_old';
+
+        // Role ditentukan server; kegagalan kembali ke form dengan isian lama.
+        $this->redirectTarget = $formPath;
+
         $nama = $this->postString('nama');
         $email = strtolower($this->postString('email'));
         $nimNip = $this->postString('nim_nip');
         $noHp = $this->postString('no_hp');
         $password = $this->postString('password', '', false);
 
-        $roleName = $this->postString('role');
-        if ($roleName === '') {
-            $roleName = $this->postString('nama_role');
-        }
-
-        if ($roleName === '' || !in_array($roleName, [ROLE_MAHASISWA, ROLE_PETUGAS], true)) {
-            throw new InvalidArgumentException('Role wajib dikirim dan hanya boleh Mahasiswa atau Petugas.');
-        }
+        // Password tidak pernah disimpan ke session.
+        $_SESSION[$oldKey] = [
+            'nama'    => $nama,
+            'email'   => $email,
+            'nim_nip' => $nimNip,
+            'no_hp'   => $noHp,
+        ];
 
         if ($nama === '' || $email === '' || $nimNip === '' || $password === '') {
             throw new InvalidArgumentException('Nama, email, NIM/NIP, dan password wajib diisi.');
@@ -684,12 +740,8 @@ final class AdminController
         }
 
         if ($idRole <= 0) {
-            throw new InvalidArgumentException('Role yang dipilih tidak valid.');
+            throw new InvalidArgumentException('Role akun tidak valid.');
         }
-
-        $this->redirectTarget = ($roleName === ROLE_PETUGAS)
-            ? '/pages/admin/data-petugas.php'
-            : '/pages/admin/data-mahasiswa.php';
 
         if ($this->users->emailExists($email)) {
             throw new RuntimeException('Email sudah terdaftar.');
@@ -709,11 +761,18 @@ final class AdminController
             'status_akun' => STATUS_AKUN_AKTIF,
         ]);
 
+        unset($_SESSION[$oldKey]);
+        $this->redirectTarget = $listPath;
         Helper::flash('success', 'Akun ' . $nama . ' berhasil ditambahkan.');
     }
 
-    private function updateUser(): void
+    private function updateUser(string $roleName): void
     {
+        [$formPath, $listPath] = $this->userPaths($roleName);
+        $oldKey = $roleName === ROLE_PETUGAS ? 'admin_petugas_edit_old' : 'admin_mahasiswa_edit_old';
+
+        $this->redirectTarget = $listPath;
+
         $targetId = $this->userId();
         $target = $this->users->findById($targetId);
 
@@ -721,19 +780,26 @@ final class AdminController
             throw new InvalidArgumentException('Akun tidak ditemukan.');
         }
 
-        $targetRole = (string) ($target['nama_role'] ?? '');
-        if (!in_array($targetRole, [ROLE_MAHASISWA, ROLE_PETUGAS], true)) {
-            throw new InvalidArgumentException('Hanya akun Mahasiswa atau Petugas yang dapat dikelola.');
+        // ID milik role lain ditolak.
+        if ((string) ($target['nama_role'] ?? '') !== $roleName) {
+            throw new InvalidArgumentException('Akun tidak sesuai dengan jenis pengguna yang dikelola.');
         }
 
-        $this->redirectTarget = ($targetRole === ROLE_PETUGAS)
-            ? '/pages/admin/data-petugas.php'
-            : '/pages/admin/data-mahasiswa.php';
+        $this->redirectTarget = $formPath . '?id=' . $targetId;
 
         $nama = $this->postString('nama');
         $email = strtolower($this->postString('email'));
         $nimNip = $this->postString('nim_nip');
         $noHp = $this->postString('no_hp');
+        $password = $this->postString('password', '', false);
+
+        // Password tidak pernah disimpan ke session.
+        $_SESSION[$oldKey] = [
+            'nama'    => $nama,
+            'email'   => $email,
+            'nim_nip' => $nimNip,
+            'no_hp'   => $noHp,
+        ];
 
         if ($nama === '' || $email === '' || $nimNip === '') {
             throw new InvalidArgumentException('Nama, email, dan NIM/NIP wajib diisi.');
@@ -741,6 +807,10 @@ final class AdminController
 
         if (filter_var($email, FILTER_VALIDATE_EMAIL) === false) {
             throw new InvalidArgumentException('Format email tidak valid.');
+        }
+
+        if ($password !== '' && strlen($password) < 8) {
+            throw new InvalidArgumentException('Password minimal 8 karakter.');
         }
 
         $updated = $this->users->updateManagedProfile($targetId, [
@@ -755,6 +825,13 @@ final class AdminController
             return;
         }
 
+        // Password kosong berarti tidak diubah.
+        if ($password !== '') {
+            $this->users->updatePassword($targetId, password_hash($password, PASSWORD_DEFAULT));
+        }
+
+        unset($_SESSION[$oldKey]);
+        $this->redirectTarget = $listPath;
         Helper::flash('success', 'Data akun ' . $nama . ' berhasil diperbarui.');
     }
 
