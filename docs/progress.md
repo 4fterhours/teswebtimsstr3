@@ -182,12 +182,19 @@ Dokumen ini mencatat perkembangan implementasi fitur SIPERUSAK.
     - PHP syntax check `data-barang.php`: **PASS**
 
 - **Modul Admin — Slice 2: CRUD Barang Fasilitas (Create & Update):**
-  - Backend: Implementasi `storeItem()` dan `updateItem()` di `AdminController.php` lengkap dengan validasi relasi kategori-jenis, unik kode barang, panjang input (kode max 20 karakter, nama label max 120 karakter), kondisi valid dari `KONDISI_LIST`, dan user feedback yang jelas.
-  - Frontend: Dialog modal **Tambah Barang** (`modal-tambah-barang`) dan **Edit Barang** (`modal-edit-barang`) dengan form 2 kolom (`grid-2`), dropdown kategori → jenis dinamis, dan status kondisi.
+  - Backend: Implementasi `storeItem()` dan `updateItem()` di `AdminController.php` lengkap dengan validasi relasi kategori-jenis, unik kode barang, panjang input (kode max 20 karakter, nama label max 120 karakter), kondisi valid dari `KONDISI_LIST`, dan user feedback yang jelas. Allowlist `return_to` pada `handle()` kini juga memuat `/pages/admin/tambah-barang.php`.
+  - **UI diperbarui: Tambah & Edit Barang kini halaman sendiri, bukan modal.** `dialog` `modal-tambah-barang` dan `modal-edit-barang` beserta JavaScript yang hanya melayani modal tersebut dihapus dari `pages/admin/data-barang.php`; **dialog konfirmasi umum tetap dipertahankan**. Tombol edit per baris menjadi tautan ke `edit-barang.php?id=…`.
+    - `pages/admin/tambah-barang.php` — form tambah standalone (layout `head.php`, `div.app`, `$dataPage='form-barang'`, `$activeMenu='data-barang'`), aksi `store_item` + `return_to`; isian gagal validasi dipertahankan via sesi `admin_item_old`.
+    - `pages/admin/edit-barang.php?id=…` — form edit standalone (layout sama), aksi `update_item`, field lengkap sama seperti modal sebelumnya (kode barang, nama, kategori, jenis fasilitas, kondisi, lokasi). Data diisi dari database via `FacilityItemModel::find()`; id tidak valid atau tidak ditemukan → flash error + kembali ke `data-barang.php`.
+    - Kartu **Riwayat Laporan Barang** pada halaman edit: data asli `ReportModel::all(['id_barang' => …, 'limit' => 5])`, maksimal 5 baris, teks "Belum ada laporan untuk barang ini." bila kosong, dan tautan detail ke `pages/admin/detail-laporan.php?id=…` (halaman admin).
+    - Perilaku `updateItem()`: **sukses** → redirect `data-barang.php` + flash sukses; **gagal validasi** → tetap di `edit-barang.php?id=…` dengan isian dipertahankan via sesi `admin_item_edit_old`.
+  - **Dropdown kategori → jenis dipusatkan pada `assets/js/form-cascade.js`**, dipakai bersama halaman tambah (`f-kategori` → `f-jenis`) dan edit (`e-kategori` → `e-jenis-fasilitas`), menghapus duplikasi kode inline; data opsi disuplai lewat `window.typesByCategory`.
   - Status aktif tidak dapat dimanipulasi oleh admin (hardcoded `1` pada create, tidak ada field status pada update).
-  - Keamanan: CSRF token via `Helper::csrfField()`, escaping output dengan `Helper::e()`, JSON encoding aman (`JSON_HEX_TAG | JSON_HEX_AMP | JSON_HEX_APOS | JSON_HEX_QUOT`).
-  - UI: Tombol **Tambah Barang** di header, toolbar reorganaisasi dengan `.titles` wrapper, spacing `.card.flush` diperbaiki (gap 16px antara card-head dan table-wrap), tabel dengan padding 14/18px, animasi hover pada row.
-  - **Pengujian Browser:**
+  - Keamanan: CSRF token via `Helper::csrfField()`, escaping output dengan `Helper::e()`, JSON encoding aman (`JSON_HEX_TAG | JSON_HEX_AMP | JSON_HEX_APOS | JSON_HEX_QUOT`), serta guard `Auth::guard(['Admin'])` pada kedua halaman.
+  - **Pengujian otomatis (kode saat ini) — 32/32 PASS + 2 subproses redirect.** Dijalankan langsung pada kode sekarang terhadap MySQL `pelaporan_fasilitas` nyata memakai skrip ad-hoc (bukan harness repo; folder `tests/` **tidak ikut di repo**): simpan valid (DB terupdate, redirect `data-barang.php`, sesi isian dibersihkan); kode duplikat ditolak + DB tidak berubah + redirect balik ke halaman edit; id ngawur/tidak ada ditolak dengan flash "ID barang tidak valid"/"Barang tidak ditemukan" + kembali ke `data-barang.php`; render form terisi dari DB (kode/kategori/jenis/kondisi/lokasi) + riwayat maksimal 5 + tautan detail admin; isian lama bertahan saat gagal; `data-barang.php` tetap menampilkan tabel/filter, tautan edit baru, modal-edit hilang, dialog konfirmasi tetap. `php -l` (4 file) dan `node --check assets/js/form-cascade.js` bersih. Data uji dikembalikan ke nilai semula setelah pengujian.
+  - **Pengujian browser manual (XAMPP) halaman Tambah/Edit Barang admin standalone: BELUM dijalankan / menunggu konfirmasi pengguna** (termasuk responsivitas mobile). Tidak dicatat sebagai PASS.
+  - **Catatan historis — pengujian versi modal (sudah digantikan):** daftar berikut berlaku untuk implementasi **modal** yang kini dihapus, dipertahankan sebagai riwayat. Validasi backend (`storeItem`/`updateItem`), CSRF, escaping, dan JSON encoding tetap relevan untuk versi sekarang.
+  - **Pengujian Browser (versi modal, sebelumnya):**
     - Tambah Barang sukses dengan data valid: **PASS**
     - Validasi duplikat kode barang: **PASS**
     - Validasi panjang input (kode max 20/karakter, nama max 120): **PASS**
@@ -197,15 +204,13 @@ Dokumen ini mencatat perkembangan implementasi fitur SIPERUSAK.
     - Modal Tambah/Edit menampilkan data yang benar: **PASS**
     - Dropdown kategori → jenis dinamis: **PASS**
     - Status aktif tidak dapat dimanipulasi: **PASS** (hardcoded)
-  - **Pemeriksaan Keamanan:**
-    - RBAC: `Auth::guard(['admin'])` pada data-barang.php: **PASS**
+  - **Pemeriksaan Keamanan (berlaku saat ini):**
+    - RBAC: `Auth::guard(['Admin'])` pada `tambah-barang.php` & `edit-barang.php`: **PASS**
     - CSRF: `Helper::requireCsrf()` di AdminController::handle(): **PASS**
     - XSS escaping: `Helper::e()` untuk semua output: **PASS**
     - JSON encoding aman: **PASS**
-  - **Pemeriksaan Sintaks:**
-    - PHP syntax check `data-barang.php`: **PASS**
-    - PHP syntax check `AdminController.php`: **PASS**
-    - CSS valid: **PASS**
+  - **Pemeriksaan Sintaks (kode saat ini):**
+    - PHP syntax check `data-barang.php`, `tambah-barang.php`, `edit-barang.php`, `AdminController.php`: **PASS**
 
 - **Modul Mahasiswa — Integrasi Data Real (`ReportModel` & `FacilityItemModel`):**
   - **`pages/mahasiswa/daftar-fasilitas.php`:** kartu fasilitas dibaca dari `FacilityItemModel::catalog()` (view `v_fasilitas` — hanya barang, jenis, dan kategori aktif); chip kategori dari `MasterDataModel::allCategories(true)`; pencarian dan filter chip tetap client-side (`app.js` `data-filter-scope`); penghitung "Menampilkan X dari Y" memakai jumlah data nyata (tanpa tombol halaman palsu); tautan **Laporkan** membawa `?kode=`.
@@ -380,6 +385,12 @@ Dokumen ini mencatat perkembangan implementasi fitur SIPERUSAK.
   - **Pengujian browser manual (XAMPP): PENDING** — belum dijalankan; menunggu konfirmasi pengguna pada MySQL/XAMPP untuk: tombol Mulai Proses pada laporan Diverifikasi, form penyelesaian (catatan + dropdown kondisi) pada laporan Diproses, perubahan `kondisi` barang di tabel `facility_items` setelah Selesai, pengisian `selesai_at`, timeline riwayat baru, flash + redirect PRG, laporan terminal tanpa tombol aksi, laporan milik petugas lain view-only, CSRF kedaluwarsa, penolakan non-Petugas, serta responsivitas desktop/mobile.
   - **Di luar cakupan tahap ini (sesuai instruksi): Assign Petugas, auto-assign, upload foto hasil perbaikan, dan perubahan Admin override. Tombol Nonaktifkan/Aktifkan pada Edit Barang sudah berfungsi.
 
+- **Integrasi hasil merge (commit `d80fb27 merge: fitur petugas dan riwayat laporan barang`):**
+  - Fitur Petugas dari branch pengembangan digabung ke alur utama: **Update Status Laporan Diverifikasi → Diproses → Selesai** (dengan pembaruan kondisi barang dalam satu transaksi — rincian di entri "Modul Petugas — Update Status Laporan"), **manajemen barang fasilitas Petugas (tambah & edit barang, nonaktif/aktifkan kembali — per `id`)** (rincian di entri "Modul Petugas — Manajemen Barang Fasilitas" dan "Data Barang"), serta **riwayat laporan barang** pada halaman edit. Pengujian otomatis dan pengujian browser Petugas yang sudah dikonfirmasi pengguna tetap berlaku (lihat entri terkait); merge tidak mengubah kontrak Admin/Mahasiswa.
+
+- **Penghapusan statistik contoh pada beranda (`index.php`):**
+  - Blok statistik publik yang masih memakai angka contoh/hardcoded (**Total Laporan `1.248`, Menunggu Verifikasi `36`, Sedang Ditangani `58`, Laporan Selesai `1.154`**) beserta tautan navigasi "Statistik" (`#statistik`) dihapus. Angka contoh tidak lagi ditampilkan sebagai data nyata; statistik resmi tetap tersedia di dashboard sesuai role yang sudah dinamis.
+
 ## B. Sedang Dikerjakan
 
 *(Belum ada pekerjaan yang sedang dikerjakan.)*
@@ -414,7 +425,7 @@ Dokumen ini mencatat perkembangan implementasi fitur SIPERUSAK.
 3. Manajemen laporan.
 4. Dashboard Admin Dinamis - **Selesai**.
 5. Halaman pemantauan Data Barang Admin (READ-ONLY selesai).
-6. CRUD Barang Fasilitas Admin (Create & Update) - **Selesai** (dengan pagination, alignment, dan responsivitas).
+6. CRUD Barang Fasilitas Admin (Create & Update) - **Selesai** (dengan pagination, alignment, dan responsivitas); tambah & edit kini halaman standalone `pages/admin/tambah-barang.php` dan `pages/admin/edit-barang.php?id=…` (bukan modal) dengan `assets/js/form-cascade.js` bersama dan kartu Riwayat Laporan Barang. Pengujian otomatis kode saat ini: 32/32 PASS + 2 subproses redirect; **pengujian browser manual halaman standalone belum dijalankan** (menunggu konfirmasi pengguna).
 7. Modul Mahasiswa — integrasi data real, Uploader foto bukti, dan pengiriman laporan end-to-end - **Selesai** (termasuk pengujian browser XAMPP yang dikonfirmasi pengguna).
 8. Dashboard Statistik Dinamis Mahasiswa (kartu statistik) - **Selesai** (pengujian otomatis lulus, pengujian browser manual XAMPP dikonfirmasi pengguna PASS, termasuk regresi).
 9. Modul Petugas — verifikasi laporan (Menunggu → Diverifikasi/Ditolak) - **Selesai** (implementasi, pengujian otomatis lulus, dan pengujian browser manual XAMPP dikonfirmasi pengguna PASS).
