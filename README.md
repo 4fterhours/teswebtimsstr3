@@ -1,4 +1,4 @@
-# SIPERUSAK
+# SIGAP
 
 **Sistem Pelaporan Kerusakan Fasilitas Kampus.**
 
@@ -10,7 +10,7 @@ Mahasiswa membuat laporan kerusakan fasilitas, petugas memverifikasi dan meninda
 
 ## 1. Tentang Proyek
 
-SIPERUSAK (Sistem Pelaporan Kerusakan Fasilitas Kampus) adalah sistem informasi web untuk pelaporan kerusakan fasilitas di lingkungan kampus. Tujuan utamanya adalah memudahkan warga kampus melaporkan kerusakan fasilitas, memetakan prioritas penanganan, dan mencatat riwayat status laporan dari awal hingga selesai.
+SIGAP (Sistem Pelaporan Kerusakan Fasilitas Kampus) adalah sistem informasi web untuk pelaporan kerusakan fasilitas di lingkungan kampus. Tujuan utamanya adalah memudahkan warga kampus melaporkan kerusakan fasilitas, memetakan prioritas penanganan, dan mencatat riwayat status laporan dari awal hingga selesai.
 
 ### Tiga Role Pengguna
 

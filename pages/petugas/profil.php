@@ -51,7 +51,7 @@ $activeMenu = 'profil';
   <?php require __DIR__ . '/../../app/views/layouts/topbar.php'; ?>
   <main class="content">
     <div class="page-head">
-      <div class="titles"><h1 class="t-display-m">Profil Saya</h1><p class="secondary">Kelola informasi akun Anda.</p></div>
+      <div class="titles"><h1 class="t-display-m">Profil Saya</h1></div>
     </div>
 
     <?php if ($flashes !== []): ?>

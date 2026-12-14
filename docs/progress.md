@@ -1,6 +1,6 @@
-# Progres Pengembangan SIPERUSAK
+# Progres Pengembangan SIGAP
 
-Dokumen ini mencatat perkembangan implementasi fitur SIPERUSAK.
+Dokumen ini mencatat perkembangan implementasi fitur SIGAP.
 
 ## A. Sudah Selesai
 
@@ -160,7 +160,7 @@ Dokumen ini mencatat perkembangan implementasi fitur SIPERUSAK.
   - Perbaikan penerjemahan status dropdown: Semua (`''`), Aktif (`'1'`), Nonaktif (`'0'`).
   - Perbaikan warning **Undefined array key "id_kategori"** dengan menggunakan variabel `$selectedCategory` untuk semua akses view.
   - Keamanan: RBAC Admin, PDO Prepared Statements, dan output escaping via `Helper::e()`.
-  - UI mengikuti design system SIPERUSAK dengan tombol `btn btn-primary` dan `filter-btn`, serta spacing `flex-between`.
+  - UI mengikuti design system SIGAP dengan tombol `btn btn-primary` dan `filter-btn`, serta spacing `flex-between`.
   - **Pengujian Browser:**
     - Pencarian (kunci/kata kunci): **PASS**
     - Filter status Semua, Aktif, Nonaktif: **PASS**

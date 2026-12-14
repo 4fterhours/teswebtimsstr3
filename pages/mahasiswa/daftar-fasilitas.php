@@ -33,7 +33,7 @@ $activeMenu = 'fasilitas';
   <?php require __DIR__ . '/../../app/views/layouts/topbar.php'; ?>
   <main class="content">
     <div class="page-head">
-      <div class="titles"><h1 class="t-display-m">Daftar Fasilitas</h1><p class="secondary">Pilih barang untuk melaporkan kerusakan.</p></div>
+      <div class="titles"><h1 class="t-display-m">Daftar Fasilitas</h1></div>
     </div>
     <div data-filter-scope class="stack">
       <div class="filters">

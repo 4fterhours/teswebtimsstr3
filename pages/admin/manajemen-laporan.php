@@ -71,7 +71,7 @@ $statusBadgeMap = [
   <?php require __DIR__ . '/../../app/views/layouts/topbar.php'; ?>
   <main class="content">
     <div class="page-head">
-      <div class="titles"><h1 class="t-display-m">Manajemen Laporan</h1><p class="secondary">Cari, filter, dan pantau seluruh laporan beserta riwayat perubahan statusnya.</p></div>
+      <div class="titles"><h1 class="t-display-m">Manajemen Laporan</h1></div>
     </div>
 <div class="stack">
 <form method="GET" class="filters">

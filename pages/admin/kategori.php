@@ -28,26 +28,6 @@ foreach ($allTypes as $type) {
 }
 $itemsByCategory = $master->countItemsByCategory();
 
-// Mode edit: ?edit=<id> memuat data kategori ke form samping.
-$editCategory = null;
-$editId = (int) ($_GET['edit'] ?? 0);
-if ($editId > 0) {
-    $editCategory = $master->findCategory($editId);
-    if ($editCategory === null) {
-        Helper::flash('error', 'Kategori yang akan diedit tidak ditemukan.');
-    }
-}
-
-// Mode edit jenis: ?edit_jenis=<id>
-$editJenis = null;
-$editJenisId = (int) ($_GET['edit_jenis'] ?? 0);
-if ($editJenisId > 0) {
-    $editJenis = $master->findFacilityType($editJenisId);
-    if ($editJenis === null) {
-        Helper::flash('error', 'Jenis fasilitas tidak ditemukan.');
-    }
-}
-
 $flashes = Helper::allFlash();
 ?>
 <?php require __DIR__ . '/../../app/views/layouts/head.php'; ?>
@@ -57,8 +37,11 @@ $flashes = Helper::allFlash();
   <?php require __DIR__ . '/../../app/views/layouts/topbar.php'; ?>
   <main class="content">
     <div class="page-head">
-      <div class="titles"><h1 class="t-display-m">Kategori Fasilitas</h1><p class="secondary">Kelola kategori beserta jenis fasilitas di dalamnya.</p></div>
-      <div class="actions"></div>
+      <div class="titles"><h1 class="t-display-m">Kategori Fasilitas</h1></div>
+      <div class="actions">
+        <a class="btn btn-primary" href="<?= Helper::url('/pages/admin/form-kategori.php') ?>"><span class="material-symbols-rounded" aria-hidden="true">add</span> Tambah Kategori</a>
+        <a class="btn btn-secondary" href="<?= Helper::url('/pages/admin/form-jenis.php') ?>"><span class="material-symbols-rounded" aria-hidden="true">add</span> Tambah Jenis</a>
+      </div>
     </div>
 
     <?php if ($flashes !== []): ?>
@@ -87,7 +70,6 @@ $flashes = Helper::allFlash();
       </div>
     <?php endif; ?>
 
-<div class="split">
 <div class="card flush" style="padding: 16px;"><div class="saas-accordion">
 <?php foreach ($categories as $category): ?>
   <?php
@@ -102,13 +84,13 @@ $flashes = Helper::allFlash();
       <div class="acc-header-left">
         <span class="material-symbols-rounded acc-chevron" aria-hidden="true">chevron_right</span>
         <span><?= Helper::e($namaKategori) ?></span>
-        <?= $aktif ? '<span class="pill aktif">Aktif</span>' : '<span class="pill">Nonaktif</span>' ?>
+        <?= $aktif ? '' : '<span class="pill">Nonaktif</span>' ?>
       </div>
       <div class="acc-header-left">
         <span class="acc-badge"><?= count($jenisList) ?> Jenis Fasilitas</span>
         <div class="actions" style="margin-left: 8px;">
           <div class="row">
-            <a class="icon-btn" href="kategori.php?edit=<?= $idKategori ?>" aria-label="Edit <?= Helper::e($namaKategori) ?>" title="Edit" onclick="event.stopPropagation();"><span class="material-symbols-rounded" aria-hidden="true">edit</span></a>
+            <a class="icon-btn" href="form-kategori.php?id=<?= $idKategori ?>" aria-label="Edit <?= Helper::e($namaKategori) ?>" title="Edit" onclick="event.stopPropagation();"><span class="material-symbols-rounded" aria-hidden="true">edit</span></a>
             <form method="post" action="kategori.php" style="display:inline;" onclick="event.stopPropagation();">
               <?= Helper::csrfField() ?>
               <input type="hidden" name="action" value="<?= $aktif ? 'deactivate_category' : 'activate_category' ?>">
@@ -143,7 +125,7 @@ $flashes = Helper::allFlash();
           <div class="acc-row-right">
              <div class="actions">
                <div class="row">
-                 <a href="kategori.php?edit_jenis=<?= $jenisId ?>" class="icon-btn" title="Edit"><span class="material-symbols-rounded" aria-hidden="true">edit</span></a>
+                 <a href="form-jenis.php?id=<?= $jenisId ?>" class="icon-btn" title="Edit"><span class="material-symbols-rounded" aria-hidden="true">edit</span></a>
                  <form method="post" action="kategori.php" style="display:inline;">
                     <?= Helper::csrfField() ?>
                     <input type="hidden" name="action" value="<?= $jenisAktif ? 'deactivate_facility_type' : 'activate_facility_type' ?>">
@@ -166,46 +148,6 @@ $flashes = Helper::allFlash();
   </details>
 <?php endforeach; ?>
 </div></div>
-<form class="card" id="form-kategori" method="post" action="kategori.php" novalidate>
-  <h2 class="t-headline-sm"><?= $editCategory !== null ? 'Edit Kategori' : 'Tambah Kategori' ?></h2>
-  <?= Helper::csrfField() ?>
-  <?php if ($editCategory !== null): ?>
-  <input type="hidden" name="action" value="update_category">
-  <input type="hidden" name="id_kategori" value="<?= (int) $editCategory['id_kategori'] ?>">
-  <?php else: ?>
-  <input type="hidden" name="action" value="store_category">
-  <?php endif; ?>
-  <div class="field"><label for="f-nama">Nama Kategori</label>
-<input class="input" id="f-nama" name="nama" type="text" placeholder="mis. Elektronik" value="<?= Helper::e($editCategory['nama_kategori'] ?? '') ?>" required></div><div class="field"><label for="f-deskripsi">Deskripsi</label>
-<input class="input" id="f-deskripsi" name="deskripsi" type="text" placeholder="Keterangan singkat kategori" value="<?= Helper::e($editCategory['deskripsi'] ?? '') ?>"></div>
-  <div class="field"><label for="f-status">Status</label><select class="select" id="f-status" name="status"><option value="">Pilih status</option><option value="Aktif"<?php if (($editCategory['status_aktif'] ?? 1) == 1): ?> selected<?php endif; ?>>Aktif</option><option value="Nonaktif"<?php if ($editCategory !== null && (int) $editCategory['status_aktif'] !== 1): ?> selected<?php endif; ?>>Nonaktif</option></select></div>
-  <div class="form-actions"><?php if ($editCategory !== null): ?><a class="btn btn-secondary" href="kategori.php">Batal</a><?php else: ?><button class="btn btn-secondary" type="reset">Batal</button><?php endif; ?><button class="btn btn-primary" type="submit"><?= $editCategory !== null ? 'Simpan Perubahan' : 'Simpan' ?></button></div>
-</form>
-
-<form class="card" id="form-jenis" method="post" action="kategori.php" novalidate>
-  <h2 class="t-headline-sm"><?= $editJenis !== null ? 'Edit Jenis Fasilitas' : 'Tambah Jenis Fasilitas' ?></h2>
-  <?= Helper::csrfField() ?>
-  <?php if ($editJenis !== null): ?>
-  <input type="hidden" name="action" value="update_facility_type">
-  <input type="hidden" name="id_jenis" value="<?= (int) $editJenis['id_jenis'] ?>">
-  <?php else: ?>
-  <input type="hidden" name="action" value="store_facility_type">
-  <?php endif; ?>
-  <div class="field"><label for="f-id-kategori">Kategori</label>
-  <select class="select" id="f-id-kategori" name="id_kategori" required>
-    <option value="">Pilih kategori</option>
-    <?php foreach ($categories as $cat): ?>
-      <option value="<?= (int)$cat['id_kategori'] ?>" <?= (($editJenis['id_kategori'] ?? 0) == $cat['id_kategori']) ? 'selected' : '' ?>><?= Helper::e($cat['nama_kategori']) ?></option>
-    <?php endforeach; ?>
-  </select></div>
-  <div class="field"><label for="f-jenis-nama">Nama Jenis Fasilitas</label>
-<input class="input" id="f-jenis-nama" name="nama" type="text" placeholder="mis. AC" value="<?= Helper::e($editJenis['nama_fasilitas'] ?? '') ?>" required></div>
-  <div class="field"><label for="f-jenis-deskripsi">Deskripsi</label>
-<input class="input" id="f-jenis-deskripsi" name="deskripsi" type="text" placeholder="Keterangan singkat" value="<?= Helper::e($editJenis['deskripsi'] ?? '') ?>"></div>
-  <div class="field"><label for="f-jenis-status">Status</label><select class="select" id="f-jenis-status" name="status"><option value="Aktif"<?php if (($editJenis['status_aktif'] ?? 1) == 1): ?> selected<?php endif; ?>>Aktif</option><option value="Nonaktif"<?php if ($editJenis !== null && (int) $editJenis['status_aktif'] !== 1): ?> selected<?php endif; ?>>Nonaktif</option></select></div>
-  <div class="form-actions"><?php if ($editJenis !== null): ?><a class="btn btn-secondary" href="kategori.php">Batal</a><?php else: ?><button class="btn btn-secondary" type="reset">Batal</button><?php endif; ?><button class="btn btn-primary" type="submit"><?= $editJenis !== null ? 'Simpan Perubahan' : 'Simpan' ?></button></div>
-</form>
-</div>
   </main>
 </div>
 </div>

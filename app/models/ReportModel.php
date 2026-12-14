@@ -604,6 +604,60 @@ final class ReportModel
         ]);
     }
 
+/**
+     * Notifikasi berdasarkan role user dari report_status_history.
+     *
+     * - Mahasiswa: h.id_user = pelapor, h.id_laporan miliknya.
+     * - Petugas: h.id_user = pelapor (bukan penanya), r.id_petugas = dia.
+     * - Admin: semua.
+     * - Aksi user yang sama tidak ditampilkan.
+     * - Semua status termasuk Selesai dan Ditolak.
+     * - h.created_at = waktu perubahan status.
+     *
+     * @param int    $idUser   ID user yang login.
+     * @param string $role     Role user (Mahasiswa, Petugas, Admin).
+     * @param int    $limit    Batas maksimal hasil (default 10).
+     * @return array<int, array{id_riwayat: int, id_laporan: int, kode_laporan: string, status_baru: string, status_sebelumnya: ?string, created_at: string}>
+     */
+    public function notifications(int $idUser, string $role, int $limit = 10): array
+    {
+        $whereParts = [];
+        $params = [];
+
+        $whereParts[] = 'h.id_user != :idAktor';
+        $params[':idAktor'] = $idUser;
+
+        if ($role === ROLE_MAHASISWA) {
+            $whereParts[] = 'r.id_pelapor = :idPemilik';
+            $params[':idPemilik'] = $idUser;
+        } elseif ($role === ROLE_PETUGAS) {
+            $whereParts[] = 'r.id_petugas = :idPemilik';
+            $params[':idPemilik'] = $idUser;
+        } elseif ($role !== ROLE_ADMIN) {
+            return [];
+        }
+
+        $params[':limit'] = $limit;
+
+        $sql = 'SELECT h.id_riwayat, h.id_laporan, v.kode_laporan,
+                        h.status_baru, h.status_sebelumnya, h.created_at
+                FROM report_status_history h
+                INNER JOIN reports r ON r.id_laporan = h.id_laporan
+                INNER JOIN v_laporan_detail v ON v.id_laporan = h.id_laporan
+                WHERE ' . implode(' AND ', $whereParts) . '
+                ORDER BY h.created_at DESC, h.id_riwayat DESC
+                LIMIT :limit';
+
+        $statement = $this->pdo->prepare($sql);
+        $statement->bindValue(':limit', $limit, PDO::PARAM_INT);
+        foreach ($params as $key => $val) {
+            $statement->bindValue($key, $val, PDO::PARAM_INT);
+        }
+        $statement->execute();
+
+        return $statement->fetchAll();
+    }
+
     // =================================================================
     // Internal
     // =================================================================

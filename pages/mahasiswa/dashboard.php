@@ -45,7 +45,7 @@ $activeMenu = 'dashboard';
   <?php require __DIR__ . '/../../app/views/layouts/topbar.php'; ?>
   <main class="content">
     <div class="page-head">
-      <div class="titles"><h1 class="t-display-m">Halo, <?= Helper::e($namaDepan) ?></h1><p class="secondary">Pantau laporan kerusakan fasilitas Anda di sini.</p></div>
+      <div class="titles"><h1 class="t-display-m">Halo, <?= Helper::e($namaDepan) ?></h1></div>
       <div class="actions"><a class="btn btn-primary" href="buat-laporan.php" ><span class="material-symbols-rounded" aria-hidden="true">add_circle</span>Buat Laporan</a></div>
     </div>
     <section class="stats" aria-label="Ringkasan">

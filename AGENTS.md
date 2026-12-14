@@ -1,7 +1,7 @@
-# AGENTS.md - SIPERUSAK
+# AGENTS.md - SIGAP
 
 ## 1. Project Overview
-SIPERUSAK adalah Sistem Pelaporan Kerusakan Fasilitas Kampus dengan tiga role:
+SIGAP adalah Sistem Pelaporan Kerusakan Fasilitas Kampus dengan tiga role:
 Mahasiswa, Petugas, dan Admin.
 
 ## 2. Technology Stack
@@ -76,7 +76,7 @@ Sebelum mengerjakan tugas:
 - Jangan commit atau push tanpa persetujuan pengguna.
 - Remote personal: https://github.com/4fterhours/tespwkkelompok.git
 - Remote origin: https://github.com/rafinurhidayah/UAS_WEB_KELOMPOK_2.git
-- Branch pengembangan: feat/siperusak-development
+- Branch pengembangan: feat/sigap-development
 - Push pengembangan hanya ke remote personal.
 - Jangan push langsung ke origin/main.
 - Integrasi ke repository kelompok dilakukan melalui Pull Request.

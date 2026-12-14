@@ -48,7 +48,7 @@ $activeMenu = 'data-barang';
   <?php require __DIR__ . '/../../app/views/layouts/topbar.php'; ?>
   <main class="content">
     <div class="page-head">
-      <div class="titles"><h1 class="t-display-m">Data Barang</h1><p class="secondary">Daftar semua barang fasilitas kampus untuk pemantauan administrasi.</p></div>
+      <div class="titles"><h1 class="t-display-m">Data Barang</h1></div>
     </div>
 
     <section class="filter-card">
@@ -186,14 +186,19 @@ $activeMenu = 'data-barang';
               <td class="actions">
                 <div class="row">
                   <a class="icon-btn" href="edit-barang.php?id=<?= (int)($item['id_barang'] ?? 0) ?>" title="Edit"><span class="material-symbols-rounded" aria-hidden="true">edit</span></a>
-                  <form method="post" action="data-barang.php" style="display:inline" onsubmit="return confirm('Yakin untuk mengubah status barang ini?');">
+<form method="post" action="data-barang.php" style="display:inline">
                     <?= Helper::csrfField() ?>
                     <input type="hidden" name="action" value="<?= $isActive ? 'deactivate_item' : 'activate_item' ?>">
                     <input type="hidden" name="id_barang" value="<?= (int)($item['id_barang'] ?? 0) ?>">
-                    <button type="submit" class="icon-btn" aria-label="<?= $isActive ? 'Nonaktifkan barang' : 'Aktifkan barang' ?>" title="<?= $isActive ? 'Nonaktifkan barang' : 'Aktifkan barang' ?>">
+                    <button type="submit" class="icon-btn" data-confirm
+                            data-confirm-title="Ubah status?"
+                            data-confirm="<?= $isActive ? 'Nonaktifkan barang?' : 'Aktifkan barang?' ?>"
+                            data-confirm-ok="<?= $isActive ? 'Nonaktifkan' : 'Aktifkan' ?>"
+                            aria-label="<?= $isActive ? 'Nonaktifkan barang' : 'Aktifkan barang' ?>"
+                            title="<?= $isActive ? 'Nonaktifkan barang' : 'Aktifkan barang' ?>">
                       <span class="material-symbols-rounded" aria-hidden="true"><?= $isActive ? 'block' : 'check_circle' ?></span>
                     </button>
-                  </form>
+                    </form>
                 </div>
               </td>
             </tr>

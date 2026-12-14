@@ -88,7 +88,7 @@
             <span class="material-symbols-outlined text-[20px]">apartment</span>
           </div>
           <div class="flex flex-col min-w-0">
-            <span class="font-label-md text-label-md text-on-surface truncate tracking-tight">SIPERUSAK</span>
+            <span class="font-label-md text-label-md text-on-surface truncate tracking-tight">SIGAP</span>
             <span class="font-caption text-caption text-text-muted truncate">${role.label}</span>
           </div>
         </div>

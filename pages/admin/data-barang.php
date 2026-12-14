@@ -63,7 +63,7 @@ $flashes = Helper::allFlash();
   <?php require __DIR__ . '/../../app/views/layouts/topbar.php'; ?>
   <main class="content">
     <div class="page-head">
-      <div class="titles"><h1 class="t-display-m">Data Barang</h1><p class="secondary">Daftar semua barang fasilitas kampus untuk pemantauan administrasi.</p></div>
+      <div class="titles"><h1 class="t-display-m">Data Barang</h1></div>
     </div>
     <section class="filter-card">
       <form method="GET" class="filter-grid">
@@ -197,7 +197,7 @@ $flashes = Helper::allFlash();
                 <?php endif; ?>
               </td>
               <td><span class="badge <?= Helper::e($statusClass) ?>"><?= Helper::e($statusText) ?></span></td>
-              <td>
+              <td class="actions">
                 <a class="icon-btn" href="<?= Helper::e($editUrl) ?>" title="Edit"><span class="material-symbols-rounded" aria-hidden="true">edit</span></a>
               </td>
             </tr>

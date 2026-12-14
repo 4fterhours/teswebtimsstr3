@@ -1,6 +1,6 @@
 /* ==========================================================
-   SIPERUSAK - Sistem Pelaporan Kerusakan Fasilitas Kampus
-   Token dan komponen mengikuti file Figma "SIPERUSAK"
+   SIGAP - Sistem Pelaporan Kerusakan Fasilitas Kampus
+   Token dan komponen mengikuti file Figma "SIGAP"
    ========================================================== */
 
 :root {
@@ -1385,4 +1385,274 @@ body[data-page="form-barang"] .card.info-card .hint-item .num {
     grid-template-columns: 1fr;
     row-gap: var(--space-lg);
   }
+}
+
+.card > form { display: flex; flex-direction: column; gap: 16px; }
+
+/* Notifikasi */
+.notification-container {
+  position: relative;
+  display: inline-block;
+}
+
+#notification-btn {
+  position: relative;
+  background: transparent;
+  border: none;
+  color: var(--on-surface);
+  cursor: pointer;
+  padding: 8px;
+  border-radius: 50%;
+  transition: background-color 0.2s;
+}
+
+#notification-btn:hover,
+#notification-btn:focus-visible {
+  background: var(--surface-muted);
+}
+
+#notification-marker {
+  position: absolute;
+  top: 4px;
+  right: 4px;
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: transparent;
+}
+
+#notification-marker.new {
+  background: var(--primary-container);
+}
+
+#notification-count {
+  position: absolute;
+  top: 4px;
+  right: 6px;
+  background: var(--error);
+  color: var(--on-primary);
+  border-radius: 50%;
+  padding: 2px 6px;
+  font-size: 12px;
+  font-weight: 500;
+  min-width: 18px;
+  height: 18px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.notification-dropdown {
+  position: absolute;
+  top: calc(100% + 8px);
+  right: 0;
+  width: 360px;
+  max-height: 380px;
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-xl);
+  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.1);
+  z-index: 101;
+  overflow: hidden;
+  display: flex;
+  flex-direction: column;
+}
+
+@media (max-width: 600px) {
+  .notification-dropdown {
+    position: fixed;
+    top: 72px;
+    bottom: auto;
+    left: 12px;
+    right: 12px;
+    width: auto;
+    max-height: 55vh;
+  }
+}
+
+.notification-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  padding: 14px 16px;
+  border-bottom: 1px solid var(--border);
+}
+
+.notification-header h3 {
+  font-size: 14px;
+  font-weight: 700;
+  color: var(--on-surface);
+  margin: 0;
+}
+
+.close-btn {
+  background: transparent;
+  border: none;
+  font-size: 20px;
+  line-height: 1;
+  color: var(--text-secondary);
+  cursor: pointer;
+  padding: 0;
+  margin: 0;
+  border-radius: 50%;
+  width: 24px;
+  height: 24px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.close-btn:hover,
+.close-btn:focus-visible {
+  background: var(--surface-muted);
+  color: var(--on-surface);
+}
+
+.notification-list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  overflow-y: auto;
+  flex: 1;
+  min-height: 0;
+}
+
+.notification-item {
+  border-bottom: 1px solid var(--border);
+}
+
+.notification-item:last-child {
+  border-bottom: none;
+}
+
+.notification-link {
+  display: flex;
+  flex-direction: column;
+  padding: 12px 16px;
+  text-decoration: none;
+  color: var(--on-surface);
+  transition: background-color 0.2s;
+}
+
+.notification-link:hover,
+.notification-link:focus-visible {
+  background: var(--surface-muted);
+  outline: 2px solid var(--primary-container);
+  outline-offset: -2px;
+}
+
+.notification-item.is-unread .notification-link {
+  position: relative;
+  padding-left: 20px;
+}
+
+.notification-item.is-unread .notification-link::before {
+  content: '';
+  position: absolute;
+  left: 12px;
+  top: 50%;
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: var(--primary-container);
+  transform: translateY(-50%);
+}
+
+.notification-header-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-bottom: 4px;
+}
+
+.notification-kode {
+  font-weight: 700;
+  font-size: 13px;
+  color: var(--on-surface);
+}
+
+.notification-time {
+  font-size: 12px;
+  color: var(--text-muted);
+}
+
+.notification-desc {
+  font-size: 13px;
+  color: var(--text-secondary);
+  line-height: 1.5;
+  margin-top: 4px;
+  display: -webkit-box;
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+}
+
+.notification-empty {
+  padding: 24px 16px;
+  text-align: center;
+  color: var(--text-muted);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 8px;
+}
+
+.notification-empty .material-symbols-rounded {
+  font-size: 24px;
+}
+
+#confirm-dialog {
+  max-width: 340px;
+  padding: 20px;
+  border-radius: var(--radius-xl);
+}
+
+#confirm-dialog h3 {
+  font-size: 15px;
+  margin-bottom: 6px;
+}
+
+#confirm-dialog p {
+  font-size: 13px;
+  margin-bottom: 16px;
+}
+
+#confirm-dialog button[data-dialog-ok],
+#confirm-dialog button[data-dialog-cancel] {
+  height: 34px;
+  font-size: 13px;
+}
+
+/* Kolom Aksi selalu rata kanan, ada data atau tidak */
+.table-wrap table thead th:last-child {
+  text-align: right;
+}
+
+/* Kolom Aksi rata kiri */
+.table-wrap thead th:last-child,
+.table-wrap tbody td:last-child:not([colspan]) {
+  text-align: left !important;
+}
+
+.table-wrap tbody td:last-child > .row {
+  justify-content: flex-start !important;
+}
+
+.form-narrow { max-width: 640px; width: 100%; }
+
+/* Angka pada Alur Pendataan Barang: teks biasa */
+.info-card .hint-item .num {
+  background: transparent !important;
+  color: var(--text-muted) !important;
+  width: 16px;
+  height: auto;
+  border-radius: 0;
+  justify-content: flex-start;
+  font-size: 13px;
+  line-height: 20px;
+}
+
+
+.info-card .hint-item .num::after {
+  content: ".";
 }

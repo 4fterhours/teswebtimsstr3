@@ -86,7 +86,7 @@ $emptyMessage = ($status === STATUS_LAPORAN_MENUNGGU && $search === '')
   <?php require __DIR__ . '/../../app/views/layouts/topbar.php'; ?>
   <main class="content">
     <div class="page-head">
-      <div class="titles"><h1 class="t-display-m">Daftar Laporan</h1><p class="secondary">Periksa, verifikasi, atau tolak laporan kerusakan yang masuk.</p></div>
+      <div class="titles"><h1 class="t-display-m">Daftar Laporan</h1></div>
     </div>
 
     <?php if ($flashes !== []): ?>

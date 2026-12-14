@@ -31,7 +31,7 @@ $statusBadgeMap = [
   <?php require __DIR__ . '/../../app/views/layouts/topbar.php'; ?>
   <main class="content">
     <div class="page-head">
-      <div class="titles"><h1 class="t-display-m">Dashboard Petugas</h1><p class="secondary">Ringkasan laporan masuk dan pendataan barang hari ini.</p></div>
+      <div class="titles"><h1 class="t-display-m">Dashboard Petugas</h1></div>
       <div class="actions"><a class="btn btn-secondary" href="<?= Helper::url('/pages/petugas/tambah-barang.php') ?>" ><span class="material-symbols-rounded" aria-hidden="true">add</span>Tambah Barang</a><a class="btn btn-primary" href="<?= Helper::url('/pages/petugas/daftar-laporan.php') ?>" ><span class="material-symbols-rounded" aria-hidden="true">assignment</span>Daftar Laporan</a></div>
     </div>
     <section class="stats" aria-label="Ringkasan">
