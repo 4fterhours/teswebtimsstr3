@@ -12,9 +12,7 @@
     if (!phone) return;
     if ($(".fab-phone")) return;
     const page = document.body.dataset.page || "";
-    const showPages = ["beranda", "dashboard"];
-    const isTargetPage = showPages.some((p) => page === p || page.startsWith(p + "-"));
-    if (!isTargetPage) return;
+    if (page !== "beranda") return;
     const a = document.createElement("a");
     a.className = "fab-phone";
     // wa.me hanya menerima angka, awalan 0 diganti 62
